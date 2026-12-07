@@ -23,3 +23,6 @@ Status: selesai dan sudah terpasang di production (migrasi `20261023_erapor_ras.
 ## Catatan operasional
 - Docker lokal (`docker-start.cmd`) menerapkan migrasi sesudah dump, mencatat ledger, dan menyeed rubrik RAS otomatis.
 - Rubrik RAS berstatus `draft` sampai sesi pertama dibuat (lalu `terkunci`); Manajemen Rapor menampilkan keduanya.
+
+## Tanda tangan seragam (semua rapor)
+Slot kanan di blok pengesahan selalu **"Guru Wali Kelas"** pada RTS, RAS, Agama, Ummi, BING, dan PPI, apa pun `jabatan_cetak` di rubrik (rubrik terkunci tidak diubah; penyeragaman dilakukan di `EraporPackagePdfRenderer::signatureBlock`). Ummi tidak punya slot wali di rubrik, jadi slotnya ditambahkan saat cetak. Urutan: koordinator (kiri), Kepala Sekolah (tengah), Guru Wali Kelas (kanan); slot Orang Tua tetap di paling kiri pada RTS, RAS, Agama, dan PPI. PDF yang sudah terbit tidak berubah.

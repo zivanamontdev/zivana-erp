@@ -31,10 +31,29 @@ $signatureHtml=$signatureBlock->invoke(null,$package,[
     'KOORDINATOR_BING'=>['nama'=>'Koordinator Inggris','ttd_data_uri'=>null],
     'KEPALA_SEKOLAH'=>['nama'=>'Kepala Sekolah','ttd_data_uri'=>null],
 ], 'tempat'=>'Makassar','tanggal'=>'1 Oktober 2026']);
-$check(str_contains($signatureHtml,'English Teacher') && str_contains($signatureHtml,'Wali Kelas'),
-    'Class-mapped teacher signature and English Teacher slot remain visible');
+$check(str_contains($signatureHtml,'Guru Wali Kelas') && !str_contains($signatureHtml,'English Teacher') && str_contains($signatureHtml,'Wali Kelas'),
+    'Right slot is always "Guru Wali Kelas" (no "English Teacher"); class-mapped teacher signature stays visible');
 $check(str_contains($signatureHtml,'English Coordinator') && str_contains($signatureHtml,'Principal')
     && str_contains($signatureHtml,'Orang Tua Siswa'),'Coordinator, principal, and parent receipt slots remain visible');
+
+// Label slot wali seragam di semua jenis rapor; Ummi (tanpa slot wali di rubrik) mendapat slot itu di kanan.
+$waliSigner=['GURU_KELAS'=>['nama'=>'Wali Uji','ttd_data_uri'=>null],'KEPALA_SEKOLAH'=>['nama'=>'Kepala Uji','ttd_data_uri'=>null],'KOORDINATOR_QURAN'=>['nama'=>'Koordinator Uji','ttd_data_uri'=>null]];
+$rubricSigners=[
+    'RTS'=>[['peran'=>'KEPALA_SEKOLAH','jabatan_cetak'=>'Kepala Sekolah','urutan'=>1],['peran'=>'GURU_KELAS','jabatan_cetak'=>'Guru Kelas {nama_kelas}','urutan'=>2]],
+    'AGAMA'=>[['peran'=>'KEPALA_SEKOLAH','jabatan_cetak'=>'Kepala TK','urutan'=>1],['peran'=>'GURU_KELAS','jabatan_cetak'=>'Guru Kelas','urutan'=>2]],
+    'PPI'=>[['peran'=>'KEPALA_SEKOLAH','jabatan_cetak'=>'Kepala TK','prefiks'=>'Mengetahui,','urutan'=>1],['peran'=>'GURU_KELAS','jabatan_cetak'=>'Guru Kelas','urutan'=>2]],
+    'UMMI'=>[['peran'=>'KEPALA_SEKOLAH','jabatan_cetak'=>'Kepala TK','urutan'=>1],['peran'=>'KOORDINATOR_QURAN','jabatan_cetak'=>'Koordinator Al-Quran','urutan'=>2]],
+    'BING'=>[['peran'=>'KOORDINATOR_BING','jabatan_cetak'=>'English Coordinator','posisi_cetak'=>'kiri','urutan'=>1],['peran'=>'GURU_KELAS','jabatan_cetak'=>'English Teacher','posisi_cetak'=>'kanan','urutan'=>2],['peran'=>'KEPALA_SEKOLAH','jabatan_cetak'=>'Principal','posisi_cetak'=>'tengah','urutan'=>3]],
+];
+foreach ($rubricSigners as $type=>$rows) {
+    $h=$signatureBlock->invoke(null,$package,['jenis_dokumen'=>$type,'signers'=>$rows],'',['signers'=>$waliSigner,'tempat'=>'Makassar','tanggal'=>'1 Oktober 2026']);
+    $check(str_contains($h,'Guru Wali Kelas') && !str_contains($h,'English Teacher') && !str_contains($h,'Guru Kelas Ranting') && !preg_match('/>Guru Kelas</',$h),'Slot kanan "Guru Wali Kelas" pada '.$type);
+    $check(str_contains($h,'Wali Uji') && strpos($h,'Guru Wali Kelas')>strpos($h,'Kepala'),'Wali Kelas di kanan setelah Kepala Sekolah pada '.$type);
+}
+$hu=$signatureBlock->invoke(null,$package,['jenis_dokumen'=>'UMMI','signers'=>$rubricSigners['UMMI']],'',['signers'=>$waliSigner,'tempat'=>'Makassar','tanggal'=>'1 Oktober 2026']);
+$check(strpos($hu,'Koordinator Al-Quran')<strpos($hu,'Kepala TK') && strpos($hu,'Kepala TK')<strpos($hu,'Guru Wali Kelas') && !str_contains($hu,'Orang Tua Siswa'),'Ummi: koordinator kiri, kepala tengah, wali kanan, tanpa slot orang tua (keputusan lama)');
+$hp=$signatureBlock->invoke(null,$package,['jenis_dokumen'=>'PPI','signers'=>$rubricSigners['PPI']],'',['signers'=>$waliSigner,'tempat'=>'Makassar','tanggal'=>'1 Oktober 2026']);
+$check(strpos($hp,'Orang Tua Siswa')<strpos($hp,'Kepala TK') && str_contains($hp,'Mengetahui,'),'PPI: orang tua kiri dan prefiks Mengetahui tetap');
 
 $dualHtml=$signatureBlock->invoke(null,$package,[
     'signers'=>[

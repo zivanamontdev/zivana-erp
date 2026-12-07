@@ -452,9 +452,21 @@ final class EraporPackagePdfRenderer
     {
         $definitions=$d['signers'] ?? [];
         // Keep role-based slots distinct: a coordinator who is also wali kelas signs twice after both approvals.
-        // GURU_KELAS includes "English Teacher" in the English report. Parent receipt is inserted separately.
+        // Parent receipt is inserted separately.
         $definitions=array_values(array_filter($definitions,static fn($row)=>($row['peran'] ?? '')!=='ORANG_TUA'));
         if ($definitions===[]) throw new DomainException('Rubrik tidak memiliki definisi penandatangan.');
+        // Slot kanan SELALU Guru Wali Kelas di semua jenis rapor (RTS, RAS, Agama, Ummi, BING, PPI), apa pun jabatan_cetak di rubrik
+        // (mis. "English Teacher"/"Guru Kelas"). Rubrik terkunci tidak diubah; penyeragaman dilakukan saat cetak. Rubrik tanpa
+        // slot wali (Ummi) mendapat slot itu; yang tampil adalah snapshot persetujuan Wali Kelas kelas murid.
+        $hasWali=false;
+        foreach ($definitions as &$definition) {
+            $role=$definition['peran'] ?? '';
+            if ($role==='GURU_KELAS') { $definition['jabatan_cetak']='Guru Wali Kelas'; $definition['posisi_cetak']='kanan'; $hasWali=true; }
+            elseif ($role==='KEPALA_SEKOLAH' && empty($definition['posisi_cetak'])) $definition['posisi_cetak']='tengah';
+            elseif (in_array($role,['KOORDINATOR_QURAN','KOORDINATOR_BING'],true) && empty($definition['posisi_cetak'])) $definition['posisi_cetak']='kiri';
+        }
+        unset($definition);
+        if (!$hasWali) $definitions[]=['urutan'=>99,'peran'=>'GURU_KELAS','jabatan_cetak'=>'Guru Wali Kelas','prefiks'=>null,'cetak_nuptk'=>true,'posisi_cetak'=>'kanan'];
         $positionRank=['kiri'=>0,'tengah'=>1,'kanan'=>2];
         usort($definitions,static fn($a,$b)=>(($positionRank[$a['posisi_cetak'] ?? ''] ?? 3)<=>($positionRank[$b['posisi_cetak'] ?? ''] ?? 3))?:((int)$a['urutan']<=>(int)$b['urutan']));
         // Ummi/Bahasa Inggris hanya pengesahan sekolah; tanda terima orang tua tetap pada RTS/Agama/PPI.

@@ -42,7 +42,7 @@ $check(str_contains($html,'Akhir Semester Ganjil</th><th colspan="4">Akhir Semes
 $check(str_contains($html,'Akhir Semester Ganjil:</strong>') && str_contains($html,'Akhir Semester Genap:</strong>'),'dua narasi');
 $check(str_contains($html,'Narasi ganjil &lt;b&gt;uji&lt;/b&gt;<br>') && !str_contains($html,'<b>uji</b>'),'narasi di-escape dan baris baru dipertahankan');
 $check(str_contains($html,'Pengesahan Akhir Semester Ganjil dan Genap'),'judul pengesahan dua semester');
-$check(str_contains($html,'Guru Kelas Ranting Akasia') && str_contains($html,'Wali Uji') && str_contains($html,'NUPTK: 123456'),'Wali Kelas bertanda tangan dengan NUPTK');
+$check(str_contains($html,'Guru Wali Kelas') && !str_contains($html,'Guru Kelas Ranting') && str_contains($html,'Wali Uji') && str_contains($html,'NUPTK: 123456'),'Wali Kelas bertanda tangan dengan NUPTK');
 $check(str_contains($html,'Orang Tua Siswa') && str_contains($html,'Kepala Sekolah') && str_contains($html,'Kepala Uji'),'orang tua dan kepala sekolah');
 $check(str_contains($html,'ras-narratives'),'judul dan narasi satu blok');
 // Sesi Ganjil: narasi Genap kosong tidak dicetak; narasi Ganjil tetap.
