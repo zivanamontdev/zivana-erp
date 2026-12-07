@@ -32,3 +32,5 @@ tests/report-preview-check.png
 /docker-compose.yml
 /docker-start.cmd
 /docker-stop.cmd
+/docker-start.command
+/docker-stop.command
