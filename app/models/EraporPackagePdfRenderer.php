@@ -3,7 +3,7 @@
 /** Deterministic, offline renderer for a frozen eRapor package snapshot. */
 final class EraporPackagePdfRenderer
 {
-    private const VERSION = 'erapor-print-v11';
+    private const VERSION = 'erapor-print-v12';
     /** Margin atas halaman (16mm) dalam pt; blok tanda tangan yang mulai di sini berarti pindah halaman. */
     private const PAGE_TOP_PT = 45.35;
 
@@ -89,12 +89,13 @@ final class EraporPackagePdfRenderer
                 [$watermarkFile,$ratio]=self::watermarkFile($package['watermark']['data_uri'] ?? '',$pdf->getOptions()->getTempDir());
                 // Canvas bypasses Dompdf's HTML image cache. Imagick must receive a local PNG,
                 // not a PHP data: stream (hosting policies may reject inline image readers).
-                $callbacks[]=['event'=>'begin_page_render','f'=>static function ($frame,$canvas) use ($watermarkFile,$ratio,$observe): void {
+                $opacity=max(0.0,min(1.0,(float)($package['watermark']['opacity'] ?? .10)));
+                $callbacks[]=['event'=>'begin_page_render','f'=>static function ($frame,$canvas) use ($watermarkFile,$ratio,$opacity,$observe): void {
                     $width=min($canvas->get_width()*.88,$canvas->get_height()*.78/$ratio);
                     $height=$width*$ratio;
                     $canvas->save();
                     try {
-                        $canvas->set_opacity(.10);
+                        $canvas->set_opacity($opacity);
                         if ($observe) $observe('render_watermark_image');
                         $canvas->image($watermarkFile,($canvas->get_width()-$width)/2,($canvas->get_height()-$height)/2,$width,$height);
                     } finally { $canvas->restore(); }

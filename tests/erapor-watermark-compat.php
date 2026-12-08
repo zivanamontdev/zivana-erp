@@ -44,4 +44,16 @@ foreach(['legacy','fixed','failure'] as $mode){
   $check($result['watermark_local_reads']>0&&$result['watermark_files_removed']&&$result['leftover_files']===0,'Strict Imagick branch consumes local PNG and all watermark files are cleaned');
  }else $check($result['injected_failure']&&$result['leftover_files']===0&&$result['cache_cleared'],'A CPDF image-reader exception cleans watermark and HTML-image caches');
 }
+// New portrait artwork must render too; keep legacy fixture above for historical compatibility.
+$new=$p;
+$art=file_get_contents(ROOT_PATH.'/assets/rapor-watermark.png');
+$new['watermark']=['data_uri'=>'data:image/png;base64,'.base64_encode($art),'sha256'=>hash('sha256',$art),'opacity'=>1.0];
+[$file,$ratio]=$temporary->invoke(null,$new['watermark']['data_uri'],sys_get_temp_dir());
+try {
+ $check(file_get_contents($file)===$art,'New watermark bytes preserved');
+ $size=getimagesizefromstring($art);
+ $check(abs($ratio-$size[1]/$size[0])<.00001,'New portrait artwork aspect ratio preserved');
+} finally { unlink($file); }
+$newPdf=EraporPackagePdfRenderer::renderArtifact($new);
+$check(str_starts_with($newPdf['bytes'],'%PDF-') && $newPdf['pages']===$r['pages'],'New artwork renders without changing pagination');
 echo "PASS: $checks watermark compatibility checks (native output, strict Imagick transport simulation, success/failure cleanup).\n";

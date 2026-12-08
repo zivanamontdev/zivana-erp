@@ -9,7 +9,7 @@ final class EraporHistoricalPdfSource
     {
         if ($original['kind']!=='RAPOR') throw new DomainException('PPI_SOURCE_NOT_ARCHIVED');
         $m=$original['manifest'];$version=$original['renderer'];
-        if (!preg_match('/^erapor-print-v([5-9]|10|11)$/D',$version,$v)) throw new DomainException('HISTORICAL_RENDERER_UNSUPPORTED');
+        if (!preg_match('/^erapor-print-v([5-9]|10|11|12)$/D',$version,$v)) throw new DomainException('HISTORICAL_RENDERER_UNSUPPORTED');
         $date=$m['tanggal_pengesahan']??'';
         $clock=is_string($date)?DateTimeImmutable::createFromFormat('!Y-m-d',$date,new DateTimeZone('Asia/Makassar')):false;
         if (!$clock || $clock->format('Y-m-d')!==$date || !is_array($m['school']??null) || !is_array($m['signers']??null)) throw new DomainException('HISTORICAL_MANIFEST_INCOMPLETE');
@@ -20,7 +20,7 @@ final class EraporHistoricalPdfSource
         if ($rows || !self::all($db,"SELECT 1 FROM erapor_sesi_penyetuju a JOIN erapor_persetujuan_snapshot s ON s.sesi_penyetuju_id=a.id AND s.sesi_id=a.sesi_id
             WHERE a.sesi_id=? AND a.kode='KEPALA_SEKOLAH' AND s.user_id=?",[$sid,$original['actor']])) throw new DomainException('HISTORICAL_APPROVAL_INCOMPLETE');
         // Cut off later published semesters; never add values that did not exist in the original package.
-        $p=EraporPublication::historicalPackage($db,$sid,$clock->setTime(12,0),$original['created_epoch']);
+        $p=EraporPublication::historicalPackage($db,$sid,$clock->setTime(12,0),$original['created_epoch'],(int)$v[1]<12);
         // MySQL's JSON column reorders object keys; the original source digest used this fixed PHP order.
         $school=[];
         foreach(['id','nama_legal','nama_komersial','alamat','tempat_pengesahan','npsn'] as $key) {

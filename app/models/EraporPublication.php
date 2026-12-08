@@ -81,7 +81,7 @@ final class EraporPublication
         return ['result'=>'prepared','sha256'=>$pdfHash,'size'=>strlen($pdf),'delivery_status'=>'SIAP_DIKIRIM'];
     }
 
-    private static function capture(PDO $db,array $session,array $approvals,DateTimeImmutable $now,?callable $observe=null,?int $historyCutoff=null): array
+    private static function capture(PDO $db,array $session,array $approvals,DateTimeImmutable $now,?callable $observe=null,?int $historyCutoff=null,bool $legacyWatermark=false): array
     {
         if ($observe) $observe('capture_identity');
         if (!in_array($session['jenis'],['TENGAH','AKHIR'],true)) throw new DomainException('Jenis periode sesi tidak dikenal.');
@@ -160,9 +160,10 @@ final class EraporPublication
         $watermark=null;
         if (in_array($session['status'],['MENUNGGU_TTD','SELESAI'],true)) {
             if ($observe) $observe('capture_watermark');
-            $mark=file_get_contents(ROOT_PATH.'/assets/logo-icon.png');
+            $mark=file_get_contents(ROOT_PATH.($legacyWatermark?'/assets/logo-icon.png':'/assets/rapor-watermark.png'));
             if (!is_string($mark) || !str_starts_with($mark,"\x89PNG\r\n\x1a\n")) throw new DomainException('Logo watermark tidak tersedia.');
-            $watermark=['data_uri'=>'data:image/png;base64,'.base64_encode($mark),'sha256'=>hash('sha256',$mark)];
+            // Artwork baru sudah transparan; jangan diredupkan dua kali.
+            $watermark=['data_uri'=>'data:image/png;base64,'.base64_encode($mark),'sha256'=>hash('sha256',$mark),'opacity'=>$legacyWatermark?.10:1.0];
         }
         return ['session'=>$session,'watermark'=>$watermark,'exclude_ppi'=>!empty($session['ppi_terpisah']),'period'=>['jenis'=>$cal['jenis'],'semester'=>$cal['semester'],
             'semester_label'=>$cal['semester']==='GANJIL'?'GANJIL':'GENAP',
@@ -208,12 +209,12 @@ final class EraporPublication
     }
 
     /** Legacy candidates are untrusted until their original source/signature hashes have been verified. */
-    public static function historicalPackage(PDO $db,int $sid,DateTimeImmutable $clock,int $cutoff): array
+    public static function historicalPackage(PDO $db,int $sid,DateTimeImmutable $clock,int $cutoff,bool $legacyWatermark=true): array
     {
         $session=self::one($db,'SELECT * FROM erapor_sesi WHERE id=?',[$sid]);
         if (!$session || !in_array($session['status'],['MENUNGGU_TTD','SELESAI'],true)) throw new DomainException('HISTORICAL_SESSION_NOT_FINAL');
         $approvals=self::all($db,'SELECT * FROM erapor_sesi_penyetuju WHERE sesi_id=? ORDER BY urutan,id',[$sid]);
-        return self::capture($db,$session,$approvals,$clock,null,$cutoff);
+        return self::capture($db,$session,$approvals,$clock,null,$cutoff,$legacyWatermark);
     }
 
     /** Read-only current-value preview; finalized drafts receive the background logo, earlier drafts print cleanly. */
