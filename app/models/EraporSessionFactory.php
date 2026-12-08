@@ -17,7 +17,7 @@ final class EraporSessionFactory
         if ((int)$q->fetchColumn()!==1) throw new RuntimeException('Another migration or session creation is running.');
         try {
             $db->beginTransaction();
-            $student=self::one($db,'SELECT id,kelas_id,status_kondisi FROM murid WHERE id=? FOR UPDATE',[$studentId]);
+            $student=self::one($db,'SELECT m.id,m.kelas_id,m.status_kondisi,k.level_kelas FROM murid m LEFT JOIN kelas k ON k.id=m.kelas_id WHERE m.id=? FOR UPDATE',[$studentId]);
             if (!$student) throw new DomainException('Murid tidak tersedia.');
             $student['status_kondisi']=EraporPackagePlan::normalizeCondition((string)$student['status_kondisi']) ?? '';
             $assignment=self::one($db,"SELECT a.kelas_id,u.id AS user_id FROM kelas_guru_murid a
@@ -45,7 +45,7 @@ final class EraporSessionFactory
             }
             $catalog=$db->query('SELECT r.* FROM erapor_rubrik r JOIN erapor_seed_history h ON h.rubrik_id=r.id ORDER BY r.id FOR UPDATE')->fetchAll(PDO::FETCH_ASSOC);
             $composition=require __DIR__.'/../../config/erapor-package.php';
-            $plan=EraporPackagePlan::build($studentId,$student['status_kondisi'],$period,$catalog,$composition);
+            $plan=EraporPackagePlan::build($studentId,$student['status_kondisi'],$period,$catalog,$composition,$student['level_kelas'] ?? null);
             if (!$plan['dapat_dibentuk']) throw new DomainException('Rubrik belum tersedia: '.implode(', ',$plan['rubrik_belum_tersedia']));
             $documents=[];
             foreach ($plan['dokumen'] as $row) {

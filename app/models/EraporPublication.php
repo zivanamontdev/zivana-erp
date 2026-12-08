@@ -238,7 +238,7 @@ final class EraporPublication
     }
 
     /** Template kosong 5 rubrik (Tengah Semester, atau RAS pada Akhir Semester) dengan identitas placeholder, untuk Manajemen Template. */
-    public static function templatePackage(PDO $db,string $kondisi,string $semester='GANJIL',?string $only=null,string $periodType='TENGAH'): array
+    public static function templatePackage(PDO $db,string $kondisi,string $semester='GANJIL',?string $only=null,string $periodType='TENGAH',?string $rubricCode=null): array
     {
         if (!in_array($kondisi,['Regular','ABK'],true) || !in_array($semester,['GANJIL','GENAP'],true) || !in_array($periodType,['TENGAH','AKHIR'],true)) throw new DomainException('Pilihan template tidak valid.');
         $school=self::one($db,'SELECT * FROM sekolah ORDER BY id LIMIT 1',[]);
@@ -250,7 +250,11 @@ final class EraporPublication
             $order=[$only];
         }
         $rubrics=[];
-        foreach (self::all($db,"SELECT id AS rubrik_id,kode,nama,jenis_dokumen,judul_cetak,versi FROM erapor_rubrik WHERE status IN ('terkunci','draft')",[]) as $r) $rubrics[$r['jenis_dokumen']]=$r;
+        foreach (self::all($db,"SELECT id AS rubrik_id,kode,nama,jenis_dokumen,judul_cetak,versi FROM erapor_rubrik WHERE status IN ('terkunci','draft') ORDER BY id",[]) as $r) {
+            // Beberapa rubrik sejenis (RAS standar dan RAS Pucuk): pilih menurut kode bila diminta, selain itu yang pertama (standar).
+            if ($rubricCode!==null && $r['jenis_dokumen']===$only) { if ($r['kode']===$rubricCode) $rubrics[$r['jenis_dokumen']]=$r; continue; }
+            if (!isset($rubrics[$r['jenis_dokumen']])) $rubrics[$r['jenis_dokumen']]=$r;
+        }
         $student=['id'=>0,'nama_lengkap'=>'{Nama Siswa}','nama_panggilan'=>'{Nama Panggilan}','nisn'=>'{NISN}','tanggal_lahir'=>'{Tanggal Lahir}','tempat_lahir'=>'{Tempat Lahir}',
             'status_kondisi'=>$kondisi,'jenis_kebutuhan'=>null,'level_kelas'=>'','nama_kelas'=>'{Kelas}','usia'=>'{Usia}'];
         $session=['id'=>0,'semester'=>$semester,'jenis'=>$periodType,'kondisi'=>$kondisi];

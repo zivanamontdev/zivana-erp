@@ -146,7 +146,7 @@ final class EraporTeacherDashboard
                         }
                     } elseif ($condition !== null) {
                         try {
-                            $plan = EraporPackagePlan::build((int)$student['id'],$condition,$packagePeriod,$catalog,$composition);
+                            $plan = EraporPackagePlan::build((int)$student['id'],$condition,$packagePeriod,$catalog,$composition,$student['level_kelas'] ?? null);
                             if ($plan['dapat_dibentuk']) {
                                 $student['action']='create'; $student['action_label']='Isi Rapor'; $student['reason']=null;
                             } else {

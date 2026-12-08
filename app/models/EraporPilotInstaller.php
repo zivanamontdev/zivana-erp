@@ -37,6 +37,7 @@ final class EraporPilotInstaller
         'BING' => ['rubrik_bing_seed.json', EraporBingSeed::class],
         'AGAMA' => ['rubrik_agama_seed.json', EraporAgamaSeed::class],
         'RAS' => ['rubrik_ras_seed.json', EraporRasSeed::class],
+        'RAS_PUCUK' => ['rubrik_ras_pucuk_seed.json', EraporRasSeed::class],
     ];
 
     public static function plan(string $root): array
@@ -86,8 +87,8 @@ final class EraporPilotInstaller
         $approvalStageCount = self::countIfTableExists($db, 'erapor_alur_penyetuju');
         $assignmentCount = self::countIfTableExists($db, 'erapor_penyetuju_user');
         $complete = count($ledger) === count(self::MIGRATIONS)
-            && $rubricCount === 6
-            && $seedHistoryCount === 6
+            && $rubricCount === 7
+            && $seedHistoryCount === 7
             && $approvalStageCount === 4;
 
         return [

@@ -10,7 +10,7 @@ $formatDate = static function (?string $value) use ($months): string {
     $d = new DateTimeImmutable($value);
     return $d->format('j') . ' ' . $months[(int) $d->format('n')] . ' ' . $d->format('Y, H:i');
 };
-$scope = ['RTS' => 'Semua murid', 'RAS' => 'Semua murid', 'AGAMA' => 'Semua murid', 'UMMI' => 'Semua murid', 'BING' => 'Semua murid', 'PPI' => 'Khusus murid ABK'];
+$scope = ['RTS' => 'Semua murid', 'RAS' => 'Semua murid selain level Pucuk', 'ras-pucuk' => 'Murid kelas level Pucuk', 'AGAMA' => 'Semua murid', 'UMMI' => 'Semua murid', 'BING' => 'Semua murid', 'PPI' => 'Khusus murid ABK'];
 require VIEW_PATH . '/layouts/shell-header.php';
 ?>
 <link rel="stylesheet" href="<?= BASE_PATH ?>/assets/css/manajemen-rapor.css?v=<?= filemtime(ROOT_PATH . '/public/assets/css/manajemen-rapor.css') ?>">
@@ -29,11 +29,11 @@ require VIEW_PATH . '/layouts/shell-header.php';
                 </tr></thead>
                 <tbody>
                     <?php $tengah = array_values(array_filter($rubrics, fn($r) => $r['jenis_dokumen'] !== 'RAS')); ?>
-                    <?php foreach ($tengah as $index => $rubric): $slug = strtolower($rubric['jenis_dokumen']); ?>
+                    <?php foreach ($tengah as $index => $rubric): $slug = $rubric['slug']; ?>
                     <tr>
                         <td><?= $index + 1 ?></td>
                         <td><?= e($rubric['nama']) ?> <span class="report-template-code"><?= e($rubric['kode']) ?></span></td>
-                        <td><?= e($scope[$rubric['jenis_dokumen']] ?? '—') ?></td>
+                        <td><?= e($scope[$rubric['slug']] ?? $scope[$rubric['jenis_dokumen']] ?? '—') ?></td>
                         <td class="report-updated"><?= e($formatDate($rubric['seeded_at'])) ?></td>
                         <td class="col-action report-template-actions">
                             <a class="ui-button ui-button--outline" href="<?= BASE_PATH ?>/kurikulum/manajemen-template/erapor/<?= e($slug) ?>">Pratinjau</a>
@@ -49,7 +49,7 @@ require VIEW_PATH . '/layouts/shell-header.php';
     </section>
     <section class="report-template-section" aria-labelledby="report-section-akhir">
         <?= uiText('Rapor Akhir Semester', 'body-sm', ['tag' => 'h2', 'attributes' => ['id' => 'report-section-akhir']]) ?>
-        <?php $akhir = array_values(array_filter($rubrics, fn($r) => $r['jenis_dokumen'] === 'RAS')); ?>
+        <?php $akhir = array_values(array_filter($rubrics, fn($r) => $r['jenis_dokumen'] === 'RAS')); // RAS standar dan RAS Pucuk ?>
         <?php if ($akhir): ?>
         <div class="data-table-wrapper">
             <table class="data-table report-template-table" aria-labelledby="report-section-akhir">
@@ -61,11 +61,11 @@ require VIEW_PATH . '/layouts/shell-header.php';
                     <th scope="col" class="col-action"><span class="ui-visually-hidden">Aksi</span></th>
                 </tr></thead>
                 <tbody>
-                    <?php foreach ($akhir as $rubric): $slug = strtolower($rubric['jenis_dokumen']); ?>
+                    <?php foreach ($akhir as $rubric): $slug = $rubric['slug']; ?>
                     <tr>
                         <td>1</td>
                         <td><?= e($rubric['nama']) ?> <span class="report-template-code"><?= e($rubric['kode']) ?></span></td>
-                        <td><?= e($scope[$rubric['jenis_dokumen']] ?? '—') ?></td>
+                        <td><?= e($scope[$rubric['slug']] ?? $scope[$rubric['jenis_dokumen']] ?? '—') ?></td>
                         <td class="report-updated"><?= e($formatDate($rubric['seeded_at'])) ?></td>
                         <td class="col-action report-template-actions">
                             <a class="ui-button ui-button--outline" href="<?= BASE_PATH ?>/kurikulum/manajemen-template/erapor/<?= e($slug) ?>">Pratinjau</a>

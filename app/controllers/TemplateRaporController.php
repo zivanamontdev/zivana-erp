@@ -160,7 +160,7 @@ class TemplateRaporController extends Controller
         $type = $rubric['jenis_dokumen'];
         $semester = $this->semester();
         // RAS adalah satu-satunya template Akhir Semester; rubrik lain memakai template Tengah Semester.
-        $package = EraporPublication::templatePackage(Database::getInstance(), $type === 'PPI' ? 'ABK' : 'Regular', $semester, $type, $type === 'RAS' ? 'AKHIR' : 'TENGAH');
+        $package = EraporPublication::templatePackage(Database::getInstance(), $type === 'PPI' ? 'ABK' : 'Regular', $semester, $type, $type === 'RAS' ? 'AKHIR' : 'TENGAH', $rubric['kode']);
         $pdf = EraporPackagePdfRenderer::render($package);
         $filename = 'template-' . strtolower($rubric['kode']) . '-' . strtolower($semester) . '.pdf';
         header('Content-Type: application/pdf');
@@ -186,13 +186,16 @@ class TemplateRaporController extends Controller
             return [];
         }
         $rows = array_values(array_filter($rows, fn($r) => isset(self::ERAPOR_ORDER[$r['jenis_dokumen']])));
-        usort($rows, fn($a, $b) => self::ERAPOR_ORDER[$a['jenis_dokumen']] <=> self::ERAPOR_ORDER[$b['jenis_dokumen']]);
+        // Slug URL: jenis dokumen; varian khusus level kelas (RAS Pucuk) memakai slug sendiri.
+        foreach ($rows as &$row) $row['slug'] = str_contains((string)$row['kode'], '_PUCUK_') ? strtolower($row['jenis_dokumen']) . '-pucuk' : strtolower($row['jenis_dokumen']);
+        unset($row);
+        usort($rows, fn($a, $b) => [self::ERAPOR_ORDER[$a['jenis_dokumen']], $a['slug']] <=> [self::ERAPOR_ORDER[$b['jenis_dokumen']], $b['slug']]);
         return $rows;
     }
 
     private function eraporRubric(string $jenis): ?array
     {
-        foreach ($this->eraporRubrics() as $rubric) if (strtolower($rubric['jenis_dokumen']) === strtolower($jenis)) return $rubric;
+        foreach ($this->eraporRubrics() as $rubric) if ($rubric['slug'] === strtolower($jenis)) return $rubric;
         return null;
     }
 

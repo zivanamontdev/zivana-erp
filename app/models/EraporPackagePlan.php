@@ -14,7 +14,7 @@ final class EraporPackagePlan
         return null;
     }
 
-    public static function build(int $studentId,string $condition,array $legacyPeriod,array $catalog,array $composition): array
+    public static function build(int $studentId,string $condition,array $legacyPeriod,array $catalog,array $composition,?string $classLevel=null): array
     {
         if ($studentId<1 || !in_array($condition,['Regular','ABK'],true)) throw new DomainException('Identitas/kondisi murid tidak valid.');
         $period=EraporCalendar::normalize($legacyPeriod);
@@ -31,14 +31,17 @@ final class EraporPackagePlan
                 || !in_array($entry['periode'] ?? null,[null,'TENGAH','AKHIR'],true)
                 || !is_bool($entry['khusus_abk'] ?? null)
                 || !in_array($entry['cakupan'] ?? null,['TAHUNAN','SEMESTER'],true)
-                || !in_array($entry['jenis'] ?? null,['RTS','RAS','AGAMA','UMMI','BING','PPI'],true)) {
+                || !in_array($entry['jenis'] ?? null,['RTS','RAS','AGAMA','UMMI','BING','PPI'],true)
+                || (isset($entry['kode_level']) && (!is_array($entry['kode_level']) || array_filter($entry['kode_level'],static fn($c)=>!is_string($c) || $c==='')))) {
                 throw new DomainException('Konfigurasi paket tidak valid.');
             }
             if ($entry['periode']!==null && $entry['periode']!==$period['jenis']) continue;
             if ($entry['khusus_abk'] && $condition!=='ABK') continue;
             if (isset($types[$entry['jenis']])) throw new DomainException('Jenis dokumen paket duplikat.');
             $types[$entry['jenis']]=true;
-            $rubric=$byCode[$entry['kode'] ?? ''] ?? null;
+            // Rubrik menurut level kelas (mis. Pucuk) bila ada; selain itu rubrik standar paket.
+            $code=$classLevel!==null && isset($entry['kode_level'][$classLevel]) ? $entry['kode_level'][$classLevel] : ($entry['kode'] ?? '');
+            $rubric=$byCode[$code] ?? null;
             if (!$rubric) { $missing[]=$entry['jenis']; continue; }
             $id=filter_var($rubric['id'] ?? null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
             if ($id===false || ($rubric['jenis_dokumen'] ?? null)!==$entry['jenis']

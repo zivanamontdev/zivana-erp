@@ -32,4 +32,19 @@ rasReject(function(&$s){ $s['area'][1]['sub_area'][0]['indikator'][0]['grup']='G
 $rts=EraporRtsSeed::load(__DIR__.'/../database/seeds/rubrik_rts_seed.json'); $rtsCodes=[];
 foreach ($rts['area'] as $a) foreach ($a['sub_area'] as $s) foreach ($s['indikator'] as $i) $rtsCodes[$i['kode']]=true;
 foreach ($seed['area'] as $a) foreach ($a['sub_area'] as $s) foreach ($s['indikator'] as $i) rasCheck(!isset($rtsCodes[$i['kode']]));
-echo "PASS: $checks RAS seed validation scenarios; 62 indikator, ejaan diperbaiki, tanpa bentrok kode RTS.\n";
+$standardCodes=[];
+foreach ($seed['area'] as $a) foreach ($a['sub_area'] as $s) foreach ($s['indikator'] as $i) $standardCodes[$i['kode']]=true;
+$seed=EraporRasSeed::load(__DIR__.'/../database/seeds/rubrik_ras_pucuk_seed.json');
+$counts=[];
+foreach ($seed['area'] as $a) {
+    $n=0;
+    foreach ($a['sub_area'] as $s) foreach ($s['indikator'] as $i) {
+        $n++; rasCheck(!isset($rtsCodes[$i['kode']]) && !isset($standardCodes[$i['kode']]));
+    }
+    $counts[]=$n;
+}
+rasCheck($counts===[3,12,7,5,11,5] && array_sum($counts)===43);
+rasCheck(array_map(fn($s)=>count($s['indikator']),$seed['area'][1]['sub_area'])===[7,5]);
+rasReject(function(&$s){ array_pop($s['area'][0]['sub_area'][0]['indikator']); });
+rasReject(function(&$s){ $s['area'][0]['sub_area'][0]['indikator'][0]['kode']='ras_reguler'; });
+echo "PASS: $checks RAS seed checks; reguler 62, Pucuk 43, tanpa bentrok kode.\n";

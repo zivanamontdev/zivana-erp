@@ -63,4 +63,16 @@ $year=EraporCalendar::year($db,8);
 planCheck($year['slot_belum_tersedia']===[2,3,4] && count($year['periode'])===1);
 $q->execute(array_values($base)); planReject(fn()=>EraporCalendar::year($db,8));
 planReject(fn()=>EraporCalendar::year($db,999));
+// Pucuk hanya mengganti RAS; RTS dan bidang lain tidak berubah.
+$pucukCatalog=$catalog;
+$pucukCatalog[]=array_merge($catalog[1],['id'=>99,'kode'=>'RAS_PUCUK_V1']);
+$akhir=$base; $akhir['tipe']='Akhir Semester';
+foreach (['Regular','ABK'] as $condition) {
+    $p=EraporPackagePlan::build(7,$condition,$akhir,$pucukCatalog,$composition,'Pucuk');
+    planCheck($p['dapat_dibentuk'] && $p['dokumen'][0]['rubrik_id']===99);
+    $r=EraporPackagePlan::build(7,$condition,$akhir,$pucukCatalog,$composition,'Ranting');
+    planCheck($r['dokumen'][0]['rubrik_id']!==99);
+    planCheck(EraporPackagePlan::build(7,$condition,$base,$pucukCatalog,$composition,'Pucuk')['dokumen']===$build($condition,$base)['dokumen']);
+}
+planCheck(!EraporPackagePlan::build(7,'Regular',$akhir,$catalog,$composition,'Pucuk')['dapat_dibentuk']);
 echo "PASS: $checks calendar/package preflight checks.\n";

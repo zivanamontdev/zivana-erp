@@ -3,7 +3,7 @@
  * Pratinjau satu template rubrik eRapor. PDF-nya dirender oleh EraporPackagePdfRenderer yang sama dengan rapor terbit.
  * Variabel dari TemplateRaporController::eraporPreview(): $rubric, $semester (GANJIL|GENAP), $canPdf
  */
-$slug = strtolower($rubric['jenis_dokumen']);
+$slug = $rubric['slug'] ?? strtolower($rubric['jenis_dokumen']);
 $base = BASE_PATH . '/kurikulum/manajemen-template/erapor/' . e($slug);
 $query = 'semester=' . strtolower($semester);
 $headerActions = '<form method="GET" action="' . $base . '" class="list-filter">'

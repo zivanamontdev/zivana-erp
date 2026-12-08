@@ -1,0 +1,514 @@
+{
+ "rubrik": {
+  "kode": "RAS_PUCUK_V1",
+  "jenis_dokumen": "RAS",
+  "nama": "Rapor Akhir Semester - Pucuk",
+  "judul_cetak": "LAPORAN PERKEMBANGAN AKHIR SEMESTER GANJIL & GENAP",
+  "versi": 1,
+  "cakupan": "TAHUNAN",
+  "jenis_periode": "AKHIR",
+  "cetak_gabung_periode": true,
+  "khusus_abk": false,
+  "kolom_periode": [
+   {
+    "kode": "AS_GANJIL",
+    "label": "Akhir Semester Ganjil",
+    "urutan": 1,
+    "semester": "GANJIL",
+    "jenis": "AKHIR"
+   },
+   {
+    "kode": "AS_GENAP",
+    "label": "Akhir Semester Genap",
+    "urutan": 2,
+    "semester": "GENAP",
+    "jenis": "AKHIR"
+   }
+  ],
+  "penandatangan": [
+   {
+    "urutan": 1,
+    "peran": "KEPALA_SEKOLAH",
+    "jabatan_cetak": "Kepala Sekolah",
+    "prefiks": null,
+    "cetak_nuptk": true,
+    "posisi_cetak": null
+   },
+   {
+    "urutan": 2,
+    "peran": "GURU_KELAS",
+    "jabatan_cetak": "Guru Kelas {nama_kelas}",
+    "prefiks": null,
+    "cetak_nuptk": true,
+    "posisi_cetak": null
+   },
+   {
+    "urutan": 3,
+    "peran": "ORANG_TUA",
+    "jabatan_cetak": "Orang Tua Siswa",
+    "prefiks": null,
+    "cetak_nuptk": false,
+    "posisi_cetak": null
+   }
+  ],
+  "sumber": "RAPOR AKHIR SEMESTER PUCUK - CHECKLIST.docx dan RAPOR AKHIR PUCUK - NARASI.docx (Des 2026)",
+  "skala": [
+   {
+    "nilai": 1,
+    "kode": "BD",
+    "label": "Baru Dikenalkan",
+    "simbol": "/"
+   },
+   {
+    "nilai": 2,
+    "kode": "MB",
+    "label": "Mulai Berkembang",
+    "simbol": "∠"
+   },
+   {
+    "nilai": 3,
+    "kode": "BSH",
+    "label": "Berkembang Sesuai Harapan",
+    "simbol": "△"
+   },
+   {
+    "nilai": 4,
+    "kode": "BSB",
+    "label": "Berkembang Sangat Baik",
+    "simbol": "▲"
+   }
+  ],
+  "statistik": {
+   "jumlah_area": 6,
+   "jumlah_sub_area_bernama": 2,
+   "jumlah_grup": 0,
+   "jumlah_indikator": 43,
+   "jumlah_sel_penilaian_per_murid": 86
+  },
+  "bagian": [
+   {
+    "kode": "RAS",
+    "judul": "Seluruh indikator",
+    "jenis": "rubrik",
+    "wajib": true,
+    "urutan": 1
+   },
+   {
+    "kode": "NARASI",
+    "judul": "Perkembangan anak secara keseluruhan",
+    "jenis": "teks_bebas",
+    "wajib": true,
+    "urutan": 2
+   }
+  ]
+ },
+ "area": [
+  {
+   "kode": "ras_pucuk_nilai_agama_dan_moral",
+   "nama": "Nilai Agama dan Moral",
+   "urutan": 1,
+   "sub_area": [
+    {
+     "kode": "ras_pucuk_nilai_agama_dan_moral",
+     "huruf": null,
+     "nama": null,
+     "urutan": 1,
+     "implisit": true,
+     "indikator": [
+      {
+       "kode": "ras_pucuk_nilai_agama_dan_moral__menyapa_dan_membalas_salam",
+       "tujuan": "Menyapa dan membalas salam",
+       "aparatus": null,
+       "grup": null,
+       "urutan": 1
+      },
+      {
+       "kode": "ras_pucuk_nilai_agama_dan_moral__meniru_gerakan_berdoa",
+       "tujuan": "Meniru gerakan berdoa",
+       "aparatus": null,
+       "grup": null,
+       "urutan": 2
+      },
+      {
+       "kode": "ras_pucuk_nilai_agama_dan_moral__dapat_mengucapkan_terima_kasih_maaf_dan_tolong",
+       "tujuan": "Dapat mengucapkan terima kasih, maaf, dan tolong",
+       "aparatus": null,
+       "grup": null,
+       "urutan": 3
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "kode": "ras_pucuk_fisik_motorik",
+   "nama": "Fisik Motorik",
+   "urutan": 2,
+   "sub_area": [
+    {
+     "kode": "ras_pucuk_fisik_motorik__a",
+     "huruf": "a",
+     "nama": "Motorik Kasar",
+     "urutan": 1,
+     "implisit": false,
+     "indikator": [
+      {
+       "kode": "ras_pucuk_fisik_motorik__a__menaiki_dan_menuruni_anak_tangga",
+       "tujuan": "Menaiki dan menuruni anak tangga",
+       "aparatus": null,
+       "grup": null,
+       "urutan": 1
+      },
+      {
+       "kode": "ras_pucuk_fisik_motorik__a__melempar_dan_menangkap_bola",
+       "tujuan": "Melempar dan menangkap bola",
+       "aparatus": null,
+       "grup": null,
+       "urutan": 2
+      },
+      {
+       "kode": "ras_pucuk_fisik_motorik__a__menendang_bola_ke_arah_depan",
+       "tujuan": "Menendang bola ke arah depan",
+       "aparatus": null,
+       "grup": null,
+       "urutan": 3
+      },
+      {
+       "kode": "ras_pucuk_fisik_motorik__a__kemampuan_berjalan_jinjit_dan_di_atas_papan_titian",
+       "tujuan": "Kemampuan berjalan jinjit dan di atas papan titian",
+       "aparatus": null,
+       "grup": null,
+       "urutan": 4
+      },
+      {
+       "kode": "ras_pucuk_fisik_motorik__a__kemampuan_berlari_melompat_dan_berjongkok",
+       "tujuan": "Kemampuan berlari, melompat, dan berjongkok",
+       "aparatus": null,
+       "grup": null,
+       "urutan": 5
+      },
+      {
+       "kode": "ras_pucuk_fisik_motorik__a__menarik_dan_mendorong_benda",
+       "tujuan": "Menarik dan mendorong benda",
+       "aparatus": null,
+       "grup": null,
+       "urutan": 6
+      },
+      {
+       "kode": "ras_pucuk_fisik_motorik__a__meniru_gerakan_senam_sederhana",
+       "tujuan": "Meniru gerakan senam sederhana",
+       "aparatus": null,
+       "grup": null,
+       "urutan": 7
+      }
+     ]
+    },
+    {
+     "kode": "ras_pucuk_fisik_motorik__b",
+     "huruf": "b",
+     "nama": "Motorik Halus",
+     "urutan": 2,
+     "implisit": false,
+     "indikator": [
+      {
+       "kode": "ras_pucuk_fisik_motorik__b__dapat_melakukan_aktivitas_meremas",
+       "tujuan": "Dapat melakukan aktivitas meremas",
+       "aparatus": null,
+       "grup": null,
+       "urutan": 1
+      },
+      {
+       "kode": "ras_pucuk_fisik_motorik__b__memegang_benda_pipih_seperti_sendok",
+       "tujuan": "Memegang benda pipih seperti sendok",
+       "aparatus": null,
+       "grup": null,
+       "urutan": 2
+      },
+      {
+       "kode": "ras_pucuk_fisik_motorik__b__memegang_wadah_dengan_menggunakan_dua_tangan",
+       "tujuan": "Memegang wadah dengan menggunakan dua tangan",
+       "aparatus": null,
+       "grup": null,
+       "urutan": 3
+      },
+      {
+       "kode": "ras_pucuk_fisik_motorik__b__mencocokkan_objek_sesuai_warna_dan_bentuknya",
+       "tujuan": "Mencocokkan objek sesuai warna dan bentuknya",
+       "aparatus": null,
+       "grup": null,
+       "urutan": 4
+      },
+      {
+       "kode": "ras_pucuk_fisik_motorik__b__kemampuan_meronce",
+       "tujuan": "Kemampuan meronce",
+       "aparatus": null,
+       "grup": null,
+       "urutan": 5
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "kode": "ras_pucuk_kognitif",
+   "nama": "Kognitif",
+   "urutan": 3,
+   "sub_area": [
+    {
+     "kode": "ras_pucuk_kognitif",
+     "huruf": null,
+     "nama": null,
+     "urutan": 1,
+     "implisit": true,
+     "indikator": [
+      {
+       "kode": "ras_pucuk_kognitif__membedakan_ukuran_benda_besar_kecil_panjang_pendek",
+       "tujuan": "Membedakan ukuran benda (besar-kecil/panjang-pendek)",
+       "aparatus": null,
+       "grup": null,
+       "urutan": 1
+      },
+      {
+       "kode": "ras_pucuk_kognitif__merangkai_puzzle_sederhana",
+       "tujuan": "Merangkai puzzle sederhana",
+       "aparatus": null,
+       "grup": null,
+       "urutan": 2
+      },
+      {
+       "kode": "ras_pucuk_kognitif__mengenal_warna_primer_merah_biru_kuning",
+       "tujuan": "Mengenal warna primer (merah, biru, kuning)",
+       "aparatus": null,
+       "grup": null,
+       "urutan": 3
+      },
+      {
+       "kode": "ras_pucuk_kognitif__menyebutkan_bilangan_1_10_secara_berurutan",
+       "tujuan": "Menyebutkan bilangan 1-10 secara berurutan",
+       "aparatus": null,
+       "grup": null,
+       "urutan": 4
+      },
+      {
+       "kode": "ras_pucuk_kognitif__mengenal_lambang_bilangan_1_5",
+       "tujuan": "Mengenal lambang bilangan 1-5",
+       "aparatus": null,
+       "grup": null,
+       "urutan": 5
+      },
+      {
+       "kode": "ras_pucuk_kognitif__mencocokkan_kuantitas_dengan_lambang_bilangan_1_5",
+       "tujuan": "Mencocokkan kuantitas dengan lambang bilangan 1-5",
+       "aparatus": null,
+       "grup": null,
+       "urutan": 6
+      },
+      {
+       "kode": "ras_pucuk_kognitif__mengenal_dan_menyebutkan_huruf_vokal",
+       "tujuan": "Mengenal dan menyebutkan huruf vokal",
+       "aparatus": null,
+       "grup": null,
+       "urutan": 7
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "kode": "ras_pucuk_bahasa",
+   "nama": "Bahasa",
+   "urutan": 4,
+   "sub_area": [
+    {
+     "kode": "ras_pucuk_bahasa",
+     "huruf": null,
+     "nama": null,
+     "urutan": 1,
+     "implisit": true,
+     "indikator": [
+      {
+       "kode": "ras_pucuk_bahasa__menaruh_perhatian_pada_gambar_gambar_dalam_buku",
+       "tujuan": "Menaruh perhatian pada gambar-gambar dalam buku",
+       "aparatus": null,
+       "grup": null,
+       "urutan": 1
+      },
+      {
+       "kode": "ras_pucuk_bahasa__dapat_melakukan_instruksi_sederhana",
+       "tujuan": "Dapat melakukan instruksi sederhana",
+       "aparatus": null,
+       "grup": null,
+       "urutan": 2
+      },
+      {
+       "kode": "ras_pucuk_bahasa__menjawab_pertanyaan_dengan_kalimat_pendek",
+       "tujuan": "Menjawab pertanyaan dengan kalimat pendek",
+       "aparatus": null,
+       "grup": null,
+       "urutan": 3
+      },
+      {
+       "kode": "ras_pucuk_bahasa__menyatakan_keinginan_dengan_kalimat_pendek",
+       "tujuan": "Menyatakan keinginan dengan kalimat pendek",
+       "aparatus": null,
+       "grup": null,
+       "urutan": 4
+      },
+      {
+       "kode": "ras_pucuk_bahasa__memahami_cerita_dongeng_sederhana",
+       "tujuan": "Memahami cerita/dongeng sederhana",
+       "aparatus": null,
+       "grup": null,
+       "urutan": 5
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "kode": "ras_pucuk_sosial_emosional",
+   "nama": "Sosial Emosional",
+   "urutan": 5,
+   "sub_area": [
+    {
+     "kode": "ras_pucuk_sosial_emosional",
+     "huruf": null,
+     "nama": null,
+     "urutan": 1,
+     "implisit": true,
+     "indikator": [
+      {
+       "kode": "ras_pucuk_sosial_emosional__mengenal_dan_menyebutkan_nama_diri",
+       "tujuan": "Mengenal dan menyebutkan nama diri",
+       "aparatus": null,
+       "grup": null,
+       "urutan": 1
+      },
+      {
+       "kode": "ras_pucuk_sosial_emosional__mengenali_teman_teman_sekelas",
+       "tujuan": "Mengenali teman-teman sekelas",
+       "aparatus": null,
+       "grup": null,
+       "urutan": 2
+      },
+      {
+       "kode": "ras_pucuk_sosial_emosional__menyebutkan_nama_teman_teman_kelas",
+       "tujuan": "Menyebutkan nama teman-teman kelas",
+       "aparatus": null,
+       "grup": null,
+       "urutan": 3
+      },
+      {
+       "kode": "ras_pucuk_sosial_emosional__mengenali_guru_kelas",
+       "tujuan": "Mengenali guru kelas",
+       "aparatus": null,
+       "grup": null,
+       "urutan": 4
+      },
+      {
+       "kode": "ras_pucuk_sosial_emosional__menyebutkan_nama_guru_kelas",
+       "tujuan": "Menyebutkan nama guru kelas",
+       "aparatus": null,
+       "grup": null,
+       "urutan": 5
+      },
+      {
+       "kode": "ras_pucuk_sosial_emosional__dapat_meminta_bantuan_jika_membutuhkan",
+       "tujuan": "Dapat meminta bantuan jika membutuhkan",
+       "aparatus": null,
+       "grup": null,
+       "urutan": 6
+      },
+      {
+       "kode": "ras_pucuk_sosial_emosional__dapat_berinteraksi_dengan_teman",
+       "tujuan": "Dapat berinteraksi dengan teman",
+       "aparatus": null,
+       "grup": null,
+       "urutan": 7
+      },
+      {
+       "kode": "ras_pucuk_sosial_emosional__dapat_beradaptasi_pada_lingkungan_situasi_baru",
+       "tujuan": "Dapat beradaptasi pada lingkungan/situasi baru",
+       "aparatus": null,
+       "grup": null,
+       "urutan": 8
+      },
+      {
+       "kode": "ras_pucuk_sosial_emosional__mengekspresikan_berbagai_reaksi_emosi_senang_marah_takut_kecewa",
+       "tujuan": "Mengekspresikan berbagai reaksi emosi (senang, marah, takut, kecewa)",
+       "aparatus": null,
+       "grup": null,
+       "urutan": 9
+      },
+      {
+       "kode": "ras_pucuk_sosial_emosional__mulai_menunjukkan_sikap_berbagi_membantu_bekerjasama",
+       "tujuan": "Mulai menunjukkan sikap berbagi, membantu, bekerjasama",
+       "aparatus": null,
+       "grup": null,
+       "urutan": 10
+      },
+      {
+       "kode": "ras_pucuk_sosial_emosional__mulai_memahami_hak_orang_lain_harus_antri_menunggu_giliran",
+       "tujuan": "Mulai memahami hak orang lain (harus antri, menunggu giliran)",
+       "aparatus": null,
+       "grup": null,
+       "urutan": 11
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "kode": "ras_pucuk_seni",
+   "nama": "Seni",
+   "urutan": 6,
+   "sub_area": [
+    {
+     "kode": "ras_pucuk_seni",
+     "huruf": null,
+     "nama": null,
+     "urutan": 1,
+     "implisit": true,
+     "indikator": [
+      {
+       "kode": "ras_pucuk_seni__bersenandung_lagu",
+       "tujuan": "Bersenandung lagu",
+       "aparatus": null,
+       "grup": null,
+       "urutan": 1
+      },
+      {
+       "kode": "ras_pucuk_seni__bertepuk_tangan_dan_bergerak_mengikuti_irama",
+       "tujuan": "Bertepuk tangan dan bergerak mengikuti irama",
+       "aparatus": null,
+       "grup": null,
+       "urutan": 2
+      },
+      {
+       "kode": "ras_pucuk_seni__menyanyikan_lagu_hingga_tuntas_dengan_irama_yang_benar",
+       "tujuan": "Menyanyikan lagu hingga tuntas dengan irama yang benar",
+       "aparatus": null,
+       "grup": null,
+       "urutan": 3
+      },
+      {
+       "kode": "ras_pucuk_seni__menyanyikan_lagu_bersama_dengan_teman_teman",
+       "tujuan": "Menyanyikan lagu bersama dengan teman-teman",
+       "aparatus": null,
+       "grup": null,
+       "urutan": 4
+      },
+      {
+       "kode": "ras_pucuk_seni__dapat_menggambar_menggunakan_media",
+       "tujuan": "Dapat menggambar menggunakan media",
+       "aparatus": null,
+       "grup": null,
+       "urutan": 5
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "_catatan_skema": "Disusun dari dokumen Checklist Pucuk (43 indikator, 6 area; Fisik Motorik terbagi Motorik Kasar dan Motorik Halus). Dipakai murid di kelas berlevel Pucuk menggantikan RAS_MONTESSORI_V1. Narasi per semester sama dengan RAS. Ejaan: '(besar-kecil /panjang-pendek)' dirapikan menjadi '(besar-kecil/panjang-pendek)'."
+}
