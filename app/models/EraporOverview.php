@@ -8,7 +8,7 @@ final class EraporOverview
         'BELUM_DIISI' => ['Sedang diisi', 'peringatan'],
         'TELAH_DIISI' => ['Selesai diisi', 'peringatan'],
         'MENUNGGU_TTD' => ['Menunggu persetujuan', 'peringatan'],
-        'SIAP_TERBIT' => ['Disetujui · belum diterbitkan', 'peringatan'],
+        'SIAP_TERBIT' => ['Disetujui · Menunggu Terbit', 'peringatan'], // sama dengan EraporStatusLabel::READY (dijaga tes)
         'TERBIT' => ['Rapor telah terbit', 'positif'],
         'SELESAI' => ['Selesai', 'positif'],
     ];

@@ -88,6 +88,8 @@ final class EraporTeacherDashboard
                         k.level_kelas,k.nama_kelas,s.id AS sesi_id,s.guru_user_id AS sesi_guru_id,
                         s.tahun_ajaran_id AS sesi_tahun_ajaran_id,s.semester AS sesi_semester,s.jenis AS sesi_jenis,
                         s.status AS sesi_status,s.kondisi AS sesi_kondisi,s.paket_sha256,$ppiColumns,
+                        (SELECT COUNT(*) FROM erapor_sesi_penyetuju p WHERE p.sesi_id=s.id) AS tahap_total,
+                        (SELECT COUNT(*) FROM erapor_sesi_penyetuju p WHERE p.sesi_id=s.id AND p.status='DISETUJUI') AS tahap_disetujui,
                         (SELECT MAX(l.created_at) FROM erapor_sesi_log l WHERE l.sesi_id=s.id AND l.aksi='DRAFT_DISIMPAN') AS draft_pada
                     FROM kelas_guru_murid a JOIN murid m ON m.id=a.murid_id AND m.kelas_id=a.kelas_id
                     JOIN kelas k ON k.id=a.kelas_id
@@ -126,9 +128,10 @@ final class EraporTeacherDashboard
                                 $student['action_label'] = match ($student['sesi_status']) {
                                     'BELUM_DIISI' => $student['draft_pada'] ? 'Lanjutkan Draft' : 'Isi Rapor',
                                     'TELAH_DIISI','SELESAI' => 'Lihat Rapor',
-                                    'MENUNGGU_TTD' => 'Menunggu Persetujuan',
+                                    'MENUNGGU_TTD' => EraporStatusLabel::waiting((int)$student['tahap_disetujui'],(int)$student['tahap_total'])[0],
                                     default => 'Perlu pemeriksaan',
                                 };
+                                $student['action_tone'] = $student['sesi_status']==='SELESAI' ? 'success' : ($student['sesi_status']==='MENUNGGU_TTD' ? EraporStatusLabel::waiting((int)$student['tahap_disetujui'],(int)$student['tahap_total'])[1] : 'brand');
                                 if (!in_array($student['sesi_status'], EraporSessionPolicy::STATES, true)) {
                                     $student['action']='blocked'; $student['reason']='STATUS_TIDAK_VALID';
                                 }

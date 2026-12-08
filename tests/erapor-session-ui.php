@@ -7,6 +7,7 @@ $_SESSION = ['csrf_token' => 'fixture-token'];
 class RoleMiddleware { public function check(...$args): bool { return true; } }
 require ROOT_PATH . '/app/helpers/functions.php';
 require ROOT_PATH . '/app/helpers/ui.php';
+require ROOT_PATH . '/app/models/EraporStatusLabel.php';
 
 function eraporUiCheck(bool $ok, string $message): void
 {
@@ -181,7 +182,7 @@ $pendingDom = new DOMDocument();
 @$pendingDom->loadHTML($pendingHtml);
 $pendingXPath = new DOMXPath($pendingDom);
 eraporUiCheck($pendingXPath->query('//button[@data-erapor-confirm or @data-erapor-confirm-reception]')->length === 0
-    && str_contains($pendingHtml, 'Menunggu proses persetujuan'),
+    && str_contains($pendingHtml, 'Menunggu Persetujuan'),
     'Once received, teacher cannot submit again and sees the pending approval state');
 eraporUiCheck($pendingXPath->query('//*[@data-ummi-test-field and not(@disabled)]')->length === 0
     && $pendingXPath->query('//*[@data-ummi-test-field="tanggal_tes" and @disabled]')->length > 0,

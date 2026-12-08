@@ -79,7 +79,7 @@ require VIEW_PATH.'/layouts/shell-header.php';
                                 <?php elseif ($student['action']==='open' && $canOpenErapor
                                     && (!in_array($student['sesi_status'],['BELUM_DIISI','TELAH_DIISI'],true) || $canProvisionErapor)): ?>
                                     <a class="teacher-report-open" href="<?= BASE_PATH ?>/portal-guru/sesi/<?= (int)$student['sesi_id'] ?>">
-                                        <span class="teacher-report-action <?= $student['sesi_status']==='SELESAI' ? 'teacher-report-action--success' : ($student['sesi_status']==='MENUNGGU_TTD' ? 'teacher-report-action--pending' : 'teacher-report-action--brand') ?>">
+                                        <span class="teacher-report-action teacher-report-action--<?= e($student['action_tone'] ?? 'brand') ?>">
                                             <?= e($student['action_label']) ?>
                                         </span>
                                         <span class="report-student-chevron" aria-hidden="true"><?= icon('icon_chevron') ?></span>

@@ -3,7 +3,7 @@
 define('ROOT_PATH',dirname(__DIR__));define('VIEW_PATH',ROOT_PATH.'/app/views');define('BASE_PATH','');
 $_SESSION=['csrf_token'=>'overview-fixture','csrf_token_expires'=>time()+3600];
 require ROOT_PATH.'/app/helpers/functions.php';require ROOT_PATH.'/app/helpers/ui.php';
-require ROOT_PATH.'/app/models/EraporPpiWorkflow.php';require ROOT_PATH.'/app/models/EraporOverview.php';require ROOT_PATH.'/app/models/EraporPackagePlan.php';
+require ROOT_PATH.'/app/models/EraporStatusLabel.php';require ROOT_PATH.'/app/models/EraporPpiWorkflow.php';require ROOT_PATH.'/app/models/EraporOverview.php';require ROOT_PATH.'/app/models/EraporPackagePlan.php';
 class EraporCompleteness {
     public static function inspect(PDO $db,array $s):array {
         if(!$db->inTransaction())throw new RuntimeException('Projection lost transaction guard');
@@ -45,7 +45,7 @@ $source=file_get_contents(VIEW_PATH.'/admin/rapor-murid/erapor-index.php');
 $source=str_replace(["require VIEW_PATH . '/layouts/shell-header.php';","require VIEW_PATH . '/layouts/shell-footer.php';"],'',$source);
 ob_start();eval('?>'.$source);$html=ob_get_clean();$dom=new DOMDocument();@$dom->loadHTML('<?xml encoding="UTF-8">'.$html);$xp=new DOMXPath($dom);
 $ready=$xp->query('//tr[.//a[@href="/erapor/sesi/2/pdf"]]')->item(0);$published=$xp->query('//tr[.//a[@href="/erapor/sesi/3/pdf"]]')->item(0);
-$check($ready&&str_contains($ready->textContent,'Disetujui · belum diterbitkan'),'Ready row warns it has not been published');
+$check($ready&&str_contains($ready->textContent,'Disetujui · Menunggu Terbit'),'Ready row warns it has not been published');
 $check($ready&&str_contains($ready->textContent,'PDF Resmi'),'Prepared immutable PDF remains explicitly official, not a regenerated draft');
 $check($published&&str_contains($published->textContent,'Rapor telah terbit'),'Published row uses a distinct published label');
 $check(!str_contains($html,'Disetujui · PDF terbit'),'Ambiguous legacy publication label is gone');

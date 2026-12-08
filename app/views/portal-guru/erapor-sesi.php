@@ -143,7 +143,7 @@ require VIEW_PATH . '/layouts/focus-header.php';
                 <?php endif; ?>
                 <?php if (in_array($session['status'], ['MENUNGGU_TTD', 'SELESAI'], true)): ?>
                     <?php $allApproved = !empty($form['approvals']) && !array_filter($form['approvals'], fn($a) => $a['status'] !== 'DISETUJUI'); ?>
-                    <p class="pengisian-approval-status" data-erapor-share-status><?= !empty($share['shared_at']) ? uiBadge('Dibagikan ke Orang Tua', 'positif') : ($session['status'] === 'SELESAI' ? uiBadge('Rapor telah terbit', 'positif') : ($allApproved ? uiBadge('Rapor telah disetujui', 'positif') : uiBadge('Menunggu proses persetujuan', 'peringatan'))) ?></p>
+                    <p class="pengisian-approval-status" data-erapor-share-status><?= !empty($share['shared_at']) ? uiBadge('Dibagikan ke Orang Tua', 'positif') : ($session['status'] === 'SELESAI' ? uiBadge('Rapor telah terbit', 'positif') : ($allApproved ? uiBadge('Rapor telah disetujui', 'positif') : uiBadge(EraporStatusLabel::waiting(count(array_filter($form['approvals'] ?? [], fn($a) => $a['status'] === 'DISETUJUI')), count($form['approvals'] ?? []))[0], 'peringatan'))) ?></p>
                     <?php if (!empty($share['shared_at'])): ?><p class="erapor-share-hint">Dibagikan ke <?= e($share['shared_to'] === 'AYAH' ? 'Ayah' : 'Ibu') ?> · <?= e(date('d/m/Y H:i', strtotime($share['shared_at']))) ?> · diunduh <?= (int)$share['downloads'] ?> kali · tautan berlaku sampai <?= e(date('d/m/Y', strtotime($share['expires_at']))) ?></p><?php endif; ?>
                     <?php if (!empty($share) && !$share['contacts']): ?><p class="erapor-share-hint" id="erapor-share-hint">Kontak orang tua belum tersedia. Lengkapi nomor HP ayah/ibu di data murid untuk membagikan rapor.</p><?php endif; ?>
                 <?php endif; ?>
@@ -173,7 +173,11 @@ require VIEW_PATH . '/layouts/focus-header.php';
         <p class="pengisian-rapor-warning">
             <?= e($period['nama']) ?>
             <?php if ($kelasLabel !== ''): ?> · <?= e($kelasLabel) ?><?php endif; ?>
-            · Status <?= e(str_replace('_', ' ', $session['status'])) ?>
+            <?php
+            $approvalRows = $form['approvals'] ?? [];
+            [$statusLabel] = EraporStatusLabel::teacher((string)$session['status'], count(array_filter($approvalRows, fn($a) => $a['status'] === 'DISETUJUI')), count($approvalRows));
+            ?>
+            · Status <?= e($statusLabel) ?>
         </p>
         <?php if (!$canEdit): ?>
             <p class="erapor-session-notice" role="status">
