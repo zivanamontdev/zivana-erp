@@ -221,9 +221,11 @@ eraporUiCheck($refXpath->query('//*[@data-erapor-reference]//select|//*[@data-er
 unset($form['documents'][0]['reference']);
 
 eraporUiCheck($xpath->query('//*[@data-erapor-filter="empty"]')->length === 1 && $xpath->query('//*[@data-erapor-filter="filled"]')->length === 1, 'Filter menu Belum Diisi / Sudah Diisi rendered');
-eraporUiCheck($xpath->query('//*[@data-erapor-draft and contains(normalize-space(.),"Simpan") and not(contains(normalize-space(.),"Draft"))]')->length >= 1
-    && $xpath->query('//a[@data-erapor-pdf]//*[contains(@class,"ui-button-icon")]//svg')->length === 1,
-    'Save button reads "Simpan" and the preview button carries an eye icon');
+eraporUiCheck($xpath->query('//*[contains(@class,"pengisian-header-actions")]//*[@data-erapor-draft and @title="Simpan"]')->length === 1
+    && $xpath->query('//a[@data-erapor-pdf and @title and contains(@class,"ui-button--icon-only")]//svg')->length === 1
+    && trim($xpath->query('//a[@data-erapor-pdf]')->item(0)->textContent) === ''
+    && $xpath->query('//*[contains(@class,"pengisian-header-actions")]/*[@data-erapor-filter-menu]/following-sibling::a[@data-erapor-pdf]')->length === 1,
+    'Preview and save are icon-only buttons; the Tampilkan filter menu sits right before the preview button');
 eraporUiCheck($xpath->query('//section[@data-erapor-type="BING" and @data-erapor-optional="true"]//*[@data-erapor-bing-fields and @hidden]')->length === 1
     && $xpath->query('//button[@data-erapor-bing-start]')->length === 1, 'Empty optional BING waits for explicit start');
 eraporUiCheck($xpath->query('//textarea[@data-erapor-entry="AGAMA" and starts-with(@data-erapor-key,"catatan:")]')->length === 1, 'Agama has one Laporan Perkembangan Agama textarea');

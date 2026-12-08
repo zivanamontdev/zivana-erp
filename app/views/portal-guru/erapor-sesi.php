@@ -145,11 +145,22 @@ require VIEW_PATH . '/layouts/focus-header.php';
                 <?= $renderShare(true) ?>
             </div>
             <div class="pengisian-header-actions">
-                <a class="ui-button ui-button--outline" href="<?= e($pdfUrl) ?>" target="_blank" rel="noopener" data-erapor-pdf><span class="ui-button-icon" aria-hidden="true"><?= icon('icon_eye') ?></span><span class="ui-button-label"><?= e($pdfLabel) ?></span></a>
+                <?php // Filter isian: satu tombol dengan menu (Belum Diisi / Sudah Diisi), di sebelah Pratinjau; pada mobile dipindah ke baris progres oleh erapor-sticky.js. Klik pilihan aktif lagi untuk menampilkan semua. ?>
+                <div class="action-menu erapor-filter-menu" data-action-menu data-erapor-filter-menu>
+                    <button type="button" class="ui-button ui-button--outline" data-action-menu-toggle aria-haspopup="menu" aria-label="Filter isian">
+                        <span class="ui-button-label" data-erapor-filter-label>Tampilkan</span>
+                        <span class="ui-button-icon erapor-share-caret" aria-hidden="true"><?= icon('icon_chevron') ?></span>
+                    </button>
+                    <div class="action-menu-dropdown erapor-filter-dropdown" role="menu">
+                        <button type="button" role="menuitemradio" aria-checked="false" data-erapor-filter="empty">Belum Diisi</button>
+                        <button type="button" role="menuitemradio" aria-checked="false" data-erapor-filter="filled">Sudah Diisi</button>
+                    </div>
+                </div>
+                <a class="ui-button ui-button--outline ui-button--icon-only" href="<?= e($pdfUrl) ?>" target="_blank" rel="noopener" data-erapor-pdf aria-label="<?= e($pdfLabel) ?>" title="<?= e($pdfLabel) ?>"><span class="ui-button-icon" aria-hidden="true"><?= icon('icon_eye') ?></span></a>
                 <?php if (!empty($form['approvals'])): ?><?= uiButton('Alur Persetujuan', 'outline', ['icon'=>'icon_clipboard_check', 'iconOnly'=>true, 'marginVertical'=>0, 'attributes'=>['title'=>'Alur Persetujuan', 'data-modal-open'=>'erapor-approval-modal']]) ?><?php endif; ?>
                 <?= $renderShare(false) ?>
                 <?php if ($canSaveDraft): ?>
-                    <?= uiButton('Simpan', 'outline', ['icon'=>'icon_save', 'marginVertical'=>0, 'attributes'=>['data-erapor-draft'=>true]]) ?>
+                    <?= uiButton('Simpan', 'outline', ['icon'=>'icon_save', 'iconOnly'=>true, 'marginVertical'=>0, 'attributes'=>['title'=>'Simpan', 'data-erapor-draft'=>true]]) ?>
                 <?php endif; ?>
                 <?php if ($canSend && $session['status'] === 'BELUM_DIISI'): ?>
                     <?php // Aktif setelah semua rapor wajib lengkap (diatur erapor-session.js dari data server). ?>
@@ -163,17 +174,6 @@ require VIEW_PATH . '/layouts/focus-header.php';
                 <div class="pengisian-rapor-progress" aria-label="Progress isian rapor">
                     <?= uiProgress($filled, $required, ['label'=>'Progress isian rapor', 'fillAttributes'=>['data-erapor-overall-bar'=>true]]) ?>
                     <span data-erapor-overall-count><?= (int)$filled ?> dari <?= (int)$required ?></span>
-                </div>
-                <?php // Filter isian: satu tombol dengan menu (Belum Diisi / Sudah Diisi). Klik pilihan aktif lagi untuk menampilkan semua. ?>
-                <div class="action-menu erapor-filter-menu" data-action-menu data-erapor-filter-menu>
-                    <button type="button" class="ui-button ui-button--outline" data-action-menu-toggle aria-haspopup="menu" aria-label="Filter isian">
-                        <span class="ui-button-label" data-erapor-filter-label>Tampilkan</span>
-                        <span class="ui-button-icon erapor-share-caret" aria-hidden="true"><?= icon('icon_chevron') ?></span>
-                    </button>
-                    <div class="action-menu-dropdown erapor-filter-dropdown" role="menu">
-                        <button type="button" role="menuitemradio" aria-checked="false" data-erapor-filter="empty">Belum Diisi</button>
-                        <button type="button" role="menuitemradio" aria-checked="false" data-erapor-filter="filled">Sudah Diisi</button>
-                    </div>
                 </div>
             </div>
             <div class="erapor-save-actions" data-erapor-recovery hidden>
