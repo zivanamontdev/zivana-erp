@@ -34,7 +34,13 @@ foreach ($rts['area'] as $a) foreach ($a['sub_area'] as $s) foreach ($s['indikat
 foreach ($seed['area'] as $a) foreach ($a['sub_area'] as $s) foreach ($s['indikator'] as $i) rasCheck(!isset($rtsCodes[$i['kode']]));
 $standardCodes=[];
 foreach ($seed['area'] as $a) foreach ($a['sub_area'] as $s) foreach ($s['indikator'] as $i) $standardCodes[$i['kode']]=true;
+$standardMetadata=$seed['rubrik'];
 $seed=EraporRasSeed::load(__DIR__.'/../database/seeds/rubrik_ras_pucuk_seed.json');
+// Identitas/sumber dan jumlah butir boleh berbeda; TTD, skala, periode, narasi tetap identik.
+foreach ($standardMetadata as $key=>$value) {
+    if (in_array($key,['kode','nama','sumber','statistik'],true)) continue;
+    rasCheck($seed['rubrik'][$key]===$value);
+}
 $counts=[];
 foreach ($seed['area'] as $a) {
     $n=0;

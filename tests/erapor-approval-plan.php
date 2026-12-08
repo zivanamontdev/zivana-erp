@@ -42,4 +42,14 @@ approvalReject(fn()=>EraporApprovalPlan::build($documents,[...$flows,$flows[0]],
 approvalReject(fn()=>EraporApprovalPlan::build([...$documents,$documents[0]],$flows,$scopes));
 $flows[0]['label']='Changed later';
 approvalCheck($byCode['KOORDINATOR_QURAN']['label']==='Koordinator Quran');
+// RAS Pucuk hanya mengganti rubrik, bukan otoritas/cakupan approval.
+foreach ([4,5] as $count) {
+    $rasDocs=array_slice($documents,0,$count);
+    $rasDocs[0]['jenis_dokumen']='RAS';
+    $standard=EraporApprovalPlan::build($rasDocs,$flows,$scopes);
+    $rasDocs[0]['rubrik_id']=999;
+    approvalCheck(EraporApprovalPlan::build($rasDocs,$flows,$scopes)===$standard);
+    $rasOnly=EraporApprovalPlan::build([$rasDocs[0]],$flows,$scopes);
+    approvalCheck(array_column($rasOnly,'kode')===['WALI_KELAS','KEPALA_SEKOLAH']);
+}
 echo "PASS: $checks approval plan checks.\n";
