@@ -695,3 +695,29 @@ button.teacher-report-action:focus-visible,
   .pengisian-back--inside { display: inline-flex; margin-bottom: var(--space-4); }
 }
 .pengisian-rapor-progress { min-height: calc(30px + var(--space-2)); } /* ruang untuk thumb progress 30px */
+
+/* ---------- eRapor: header sticky (selalu terlihat) + tombol kembali ke atas ---------- */
+.erapor-session .pengisian-header-card { position:sticky; top:0; z-index:40; }
+.erapor-session .pengisian-header-card.is-compact {
+  padding:.75rem 1.5rem; border-radius:0 0 1rem 1rem;
+  box-shadow:0 calc(0.25 * var(--ui-unit)) calc(0.75 * var(--ui-unit)) rgba(4, 4, 4, 0.12);
+}
+/* Ringkas: sembunyikan keterangan sekunder; aksi, progres, dan status simpan tetap terlihat. */
+.erapor-session .pengisian-header-card.is-compact h1,
+.erapor-session .pengisian-header-card.is-compact .pengisian-approval-status,
+.erapor-session .pengisian-header-card.is-compact .erapor-share-hint,
+.erapor-session .pengisian-header-card.is-compact .pengisian-rapor-warning,
+.erapor-session .pengisian-header-card.is-compact .erapor-session-notice { display:none; }
+.erapor-session .pengisian-header-card.is-compact .pengisian-header-top { margin-bottom:var(--space-2); }
+.erapor-session .pengisian-header-card.is-compact .pengisian-student-name { font-size:1rem; }
+.erapor-session .pengisian-header-card.is-compact .erapor-save-status { margin-top:var(--space-1); }
+.erapor-scroll-top { position:fixed; right:1.5rem; bottom:1.5rem; z-index:90; }
+.erapor-scroll-top [hidden] { display:none !important; }
+.erapor-scroll-top .ui-button { background:var(--color-neutral-white); box-shadow:0 calc(0.25 * var(--ui-unit)) calc(0.75 * var(--ui-unit)) rgba(4, 4, 4, 0.12); }
+.erapor-scroll-top .ui-button-icon svg { transform:rotate(180deg); }
+@media (max-width: 40rem) {
+  .erapor-session .pengisian-header-card.is-compact { padding:.625rem 1rem; }
+  .erapor-session .pengisian-header-card.is-compact .pengisian-back--inside { display:none; }
+  /* Di atas bar Sebelumnya/Selanjutnya (fixed bawah). */
+  .erapor-scroll-top { right:1rem; bottom:calc(var(--report-actions-height, 5.5rem) + .75rem + env(safe-area-inset-bottom, 0px)); }
+}

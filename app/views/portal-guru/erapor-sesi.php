@@ -567,6 +567,10 @@ require VIEW_PATH . '/layouts/focus-header.php';
         'session' => $session,
         'ppi' => $ppiState,
     ], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?></script>
+    <?php // Tombol kembali ke atas (muncul setelah menggulir jauh; posisi diatur portal-guru.css, di atas bar navigasi pada mobile). ?>
+    <div class="erapor-scroll-top">
+    <?= uiButton('Kembali ke atas', 'outline', ['icon'=>'icon_chevron', 'iconOnly'=>true, 'marginVertical'=>0, 'attributes'=>['title'=>'Kembali ke atas', 'data-erapor-scroll-top'=>true, 'hidden'=>true]]) ?>
+</div>
 </main>
 
 <?php if (!empty($form['approvals'])): ?>
@@ -599,4 +603,5 @@ require VIEW_PATH . '/layouts/focus-header.php';
 <script src="<?= BASE_PATH ?>/assets/js/ui-select.js?v=<?= filemtime(ROOT_PATH . '/public/assets/js/ui-select.js') ?>"></script>
 <script src="<?= BASE_PATH ?>/assets/js/ui-datepicker.js?v=<?= filemtime(ROOT_PATH . '/public/assets/js/ui-datepicker.js') ?>"></script>
 <script src="<?= BASE_PATH ?>/assets/js/erapor-session.js?v=<?= filemtime(ROOT_PATH . '/public/assets/js/erapor-session.js') ?>"></script>
+<script src="<?= BASE_PATH ?>/assets/js/erapor-sticky.js?v=<?= filemtime(ROOT_PATH . '/public/assets/js/erapor-sticky.js') ?>"></script>
 <?php require VIEW_PATH . '/layouts/focus-footer.php'; ?>
