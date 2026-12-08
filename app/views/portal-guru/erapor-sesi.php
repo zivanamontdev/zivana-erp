@@ -124,31 +124,20 @@ require VIEW_PATH . '/layouts/focus-header.php';
             . '<div class="action-menu-dropdown erapor-share-dropdown" role="menu">' . $items . '</div></div>';
     };
     ?>
-    <?php // Tombol kembali: di luar kartu judul pada desktop, di dalam kartu pada mobile. ?>
-    <a class="ui-button ui-button--outline ui-button--icon-only pengisian-back pengisian-back--outside" href="<?= BASE_PATH ?>/portal-guru/dashboard" aria-label="Kembali ke Dashboard" title="Kembali ke Dashboard"><span class="ui-button-icon" aria-hidden="true"><?= icon('icon_chevron') ?></span></a>
-    <section class="pengisian-header-card">
-        <?php
-        $pdfUrl = BASE_PATH . '/erapor/sesi/' . (int)$session['id'] . '/pdf';
-        $pdfLabel = !empty($hasOfficialPdf) ? 'Lihat PDF Resmi' : 'Pratinjau PDF';
-        ?>
-        <a class="ui-button ui-button--outline ui-button--icon-only pengisian-back pengisian-back--inside" href="<?= BASE_PATH ?>/portal-guru/dashboard" aria-label="Kembali ke Dashboard" title="Kembali ke Dashboard"><span class="ui-button-icon" aria-hidden="true"><?= icon('icon_chevron') ?></span></a>
-        <div class="pengisian-header-top">
-            <div class="pengisian-title">
-                <h1>Pengisian Rapor</h1>
-                <p class="pengisian-student-name"><?= e($student['nama_lengkap']) ?></p>
-                <?php if (!empty($ppiState['separate'])): ?><p class="erapor-share-hint" data-erapor-ppi-status>PPI terpisah: <?= e($ppiState['label']) ?> · lihat tab Rapor PPI.</p><?php endif; ?>
-                <?php if ($session['status'] === 'BELUM_DIISI'): ?>
-                    <?php // Status draft: diperbarui erapor-session.js setelah Simpan Draft. ?>
-                    <p class="pengisian-approval-status" data-erapor-draft-status<?= empty($draftAt) ? ' hidden' : '' ?>><?= uiBadge('Draft', 'netral') ?> <span class="erapor-draft-time" data-erapor-draft-time><?= !empty($draftAt) ? e('Tersimpan ' . date('d/m/Y H:i', strtotime($draftAt))) : '' ?></span></p>
-                <?php endif; ?>
-                <?php if (in_array($session['status'], ['MENUNGGU_TTD', 'SELESAI'], true)): ?>
-                    <?php $allApproved = !empty($form['approvals']) && !array_filter($form['approvals'], fn($a) => $a['status'] !== 'DISETUJUI'); ?>
-                    <p class="pengisian-approval-status" data-erapor-share-status><?= !empty($share['shared_at']) ? uiBadge('Dibagikan ke Orang Tua', 'positif') : ($session['status'] === 'SELESAI' ? uiBadge('Rapor telah terbit', 'positif') : ($allApproved ? uiBadge('Rapor telah disetujui', 'positif') : uiBadge(EraporStatusLabel::waiting(count(array_filter($form['approvals'] ?? [], fn($a) => $a['status'] === 'DISETUJUI')), count($form['approvals'] ?? []))[0], 'peringatan'))) ?></p>
-                    <?php if (!empty($share['shared_at'])): ?><p class="erapor-share-hint">Dibagikan ke <?= e($share['shared_to'] === 'AYAH' ? 'Ayah' : 'Ibu') ?> · <?= e(date('d/m/Y H:i', strtotime($share['shared_at']))) ?> · diunduh <?= (int)$share['downloads'] ?> kali · tautan berlaku sampai <?= e(date('d/m/Y', strtotime($share['expires_at']))) ?></p><?php endif; ?>
-                    <?php if (!empty($share) && !$share['contacts']): ?><p class="erapor-share-hint" id="erapor-share-hint">Kontak orang tua belum tersedia. Lengkapi nomor HP ayah/ibu di data murid untuk membagikan rapor.</p><?php endif; ?>
-                <?php endif; ?>
-            </div>
-            <?php // Mobile: aksi header diringkas jadi tombol ikon; navigasi & Selesaikan ada di bar bawah (pager). ?>
+    <?php
+    $pdfUrl = BASE_PATH . '/erapor/sesi/' . (int)$session['id'] . '/pdf';
+    $pdfLabel = !empty($hasOfficialPdf) ? 'Lihat PDF Resmi' : 'Pratinjau PDF';
+    $pageTotal = count($form['documents']);
+    ?>
+    <?php // Header penuh-lebar yang menempel di atas: kembali, nama murid, aksi, progres, dan filter. Satu keadaan tetap (tanpa mode ringkas) supaya tidak bergeser saat digulir. ?>
+    <header class="pengisian-header-bar" data-erapor-header>
+        <div class="pengisian-header-inner">
+            <div class="pengisian-header-row">
+                <a class="ui-button ui-button--outline ui-button--icon-only pengisian-back pengisian-back--header" href="<?= BASE_PATH ?>/portal-guru/dashboard" aria-label="Kembali ke Dashboard" title="Kembali ke Dashboard"><span class="ui-button-icon" aria-hidden="true"><?= icon('icon_chevron') ?></span></a>
+                <div class="pengisian-title">
+                    <p class="pengisian-student-name"><?= e($student['nama_lengkap']) ?></p>
+                    <p class="erapor-save-status" data-erapor-status role="status" aria-live="polite">Semua perubahan tersimpan.</p>
+                </div>
             <div class="pengisian-header-icons">
                 <?= uiButton($pdfLabel, 'outline', ['icon'=>'icon_file_text', 'iconOnly'=>true, 'marginVertical'=>0, 'attributes'=>['title'=>$pdfLabel, 'data-erapor-open-url'=>$pdfUrl]]) ?>
                 <?php if (!empty($form['approvals'])): ?><?= uiButton('Alur Persetujuan', 'outline', ['icon'=>'icon_clipboard_check', 'iconOnly'=>true, 'marginVertical'=>0, 'attributes'=>['title'=>'Alur Persetujuan', 'data-modal-open'=>'erapor-approval-modal']]) ?><?php endif; ?>
@@ -169,7 +158,38 @@ require VIEW_PATH . '/layouts/focus-header.php';
                     <?= uiButton('Finalisasi', 'primary', ['marginVertical'=>0, 'attributes'=>['data-erapor-confirm-reception'=>true]]) ?>
                 <?php endif; ?>
             </div>
+            </div>
+            <div class="pengisian-header-row pengisian-header-row--meta">
+                <div class="pengisian-rapor-progress" aria-label="Progress isian rapor">
+                    <?= uiProgress($filled, $required, ['label'=>'Progress isian rapor', 'fillAttributes'=>['data-erapor-overall-bar'=>true]]) ?>
+                    <span data-erapor-overall-count><?= (int)$filled ?> dari <?= (int)$required ?></span>
+                </div>
+                <div class="erapor-filter" role="group" aria-label="Filter isian">
+                    <span class="erapor-filter-label">Tampilkan:</span>
+                    <?= uiButton('Semua', 'tabular-active', ['marginVertical'=>0, 'attributes'=>['data-erapor-filter'=>'all']]) ?>
+                    <?= uiButton('Belum Diisi', 'tabular-inactive', ['marginVertical'=>0, 'attributes'=>['data-erapor-filter'=>'empty']]) ?>
+                </div>
+            </div>
+            <div class="erapor-save-actions" data-erapor-recovery hidden>
+                <?= uiButton('Coba simpan lagi', 'outline', ['marginVertical'=>0, 'attributes'=>['data-erapor-retry'=>true]]) ?>
+                <?= uiButton('Muat ulang sesi', 'outline', ['marginVertical'=>0, 'attributes'=>['data-erapor-reload'=>true]]) ?>
+            </div>
         </div>
+    </header>
+    <?php // Keterangan sesi (tidak menempel): judul, periode, status, dan catatan. ?>
+    <section class="pengisian-header-card pengisian-meta-card">
+        <h1>Pengisian Rapor</h1>
+<?php if (!empty($ppiState['separate'])): ?><p class="erapor-share-hint" data-erapor-ppi-status>PPI terpisah: <?= e($ppiState['label']) ?> · lihat tab Rapor PPI.</p><?php endif; ?>
+<?php if ($session['status'] === 'BELUM_DIISI'): ?>
+    <?php // Status draft: diperbarui erapor-session.js setelah Simpan Draft. ?>
+    <p class="pengisian-approval-status" data-erapor-draft-status<?= empty($draftAt) ? ' hidden' : '' ?>><?= uiBadge('Draft', 'netral') ?> <span class="erapor-draft-time" data-erapor-draft-time><?= !empty($draftAt) ? e('Tersimpan ' . date('d/m/Y H:i', strtotime($draftAt))) : '' ?></span></p>
+<?php endif; ?>
+<?php if (in_array($session['status'], ['MENUNGGU_TTD', 'SELESAI'], true)): ?>
+    <?php $allApproved = !empty($form['approvals']) && !array_filter($form['approvals'], fn($a) => $a['status'] !== 'DISETUJUI'); ?>
+    <p class="pengisian-approval-status" data-erapor-share-status><?= !empty($share['shared_at']) ? uiBadge('Dibagikan ke Orang Tua', 'positif') : ($session['status'] === 'SELESAI' ? uiBadge('Rapor telah terbit', 'positif') : ($allApproved ? uiBadge('Rapor telah disetujui', 'positif') : uiBadge(EraporStatusLabel::waiting(count(array_filter($form['approvals'] ?? [], fn($a) => $a['status'] === 'DISETUJUI')), count($form['approvals'] ?? []))[0], 'peringatan'))) ?></p>
+    <?php if (!empty($share['shared_at'])): ?><p class="erapor-share-hint">Dibagikan ke <?= e($share['shared_to'] === 'AYAH' ? 'Ayah' : 'Ibu') ?> · <?= e(date('d/m/Y H:i', strtotime($share['shared_at']))) ?> · diunduh <?= (int)$share['downloads'] ?> kali · tautan berlaku sampai <?= e(date('d/m/Y', strtotime($share['expires_at']))) ?></p><?php endif; ?>
+    <?php if (!empty($share) && !$share['contacts']): ?><p class="erapor-share-hint" id="erapor-share-hint">Kontak orang tua belum tersedia. Lengkapi nomor HP ayah/ibu di data murid untuk membagikan rapor.</p><?php endif; ?>
+<?php endif; ?>
         <p class="pengisian-rapor-warning">
             <?= e($period['nama']) ?>
             <?php if ($kelasLabel !== ''): ?> · <?= e($kelasLabel) ?><?php endif; ?>
@@ -185,23 +205,8 @@ require VIEW_PATH . '/layouts/focus-header.php';
                 <?php if ($canEditPpi && !empty($ppiState['separate'])): ?> PPI terpisah masih dapat diisi pada tab Rapor PPI.<?php endif; ?>
             </p>
         <?php endif; ?>
-        <div class="pengisian-rapor-progress" aria-label="Progress isian rapor">
-            <?= uiProgress($filled, $required, ['label'=>'Progress isian rapor', 'fillAttributes'=>['data-erapor-overall-bar'=>true]]) ?>
-            <span data-erapor-overall-count><?= (int)$filled ?> dari <?= (int)$required ?></span>
-        </div>
-        <p class="erapor-save-status" data-erapor-status role="status" aria-live="polite">Semua perubahan tersimpan.</p>
-        <div class="erapor-save-actions" data-erapor-recovery hidden>
-            <?= uiButton('Coba simpan lagi', 'outline', ['marginVertical'=>0, 'attributes'=>['data-erapor-retry'=>true]]) ?>
-            <?= uiButton('Muat ulang sesi', 'outline', ['marginVertical'=>0, 'attributes'=>['data-erapor-reload'=>true]]) ?>
-        </div>
     </section>
 
-    <?php $pageTotal = count($form['documents']); ?>
-    <div class="erapor-filter" role="group" aria-label="Filter isian">
-        <span class="erapor-filter-label">Tampilkan:</span>
-        <?= uiButton('Semua', 'tabular-active', ['marginVertical'=>0, 'attributes'=>['data-erapor-filter'=>'all']]) ?>
-        <?= uiButton('Belum Diisi', 'tabular-inactive', ['marginVertical'=>0, 'attributes'=>['data-erapor-filter'=>'empty']]) ?>
-    </div>
     <nav class="erapor-steps" aria-label="Bagian rapor" data-erapor-steps>
         <?php foreach ($form['documents'] as $index => $document): ?>
             <?php $stepProgress = $completionByType[$document['jenis_dokumen']] ?? ['filled'=>0, 'required'=>0]; ?>

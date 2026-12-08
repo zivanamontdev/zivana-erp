@@ -1,45 +1,23 @@
 (function () {
   'use strict';
 
-  // Header Pengisian Rapor selalu terlihat (sticky) agar Simpan Draft / Pratinjau PDF / Selesaikan Rapor tidak perlu
-  // dicari dengan menggulir ke atas. Saat halaman digulir, header menjadi ringkas; tinggi aslinya tetap dicadangkan
-  // lewat margin-bottom supaya isi di bawahnya tidak melompat. Tombol "Kembali ke atas" muncul setelah menggulir jauh.
+  // Header Pengisian Rapor menempel di atas dengan satu keadaan tetap (tanpa mode ringkas), jadi tidak bergeser saat digulir.
+  // File ini hanya: (1) menyimpan tinggi header ke --erapor-header-h agar scroll-to tidak tertutup header, dan
+  // (2) menampilkan tombol "Kembali ke atas" setelah menggulir jauh.
   document.addEventListener('DOMContentLoaded', function () {
-    var header = document.querySelector('[data-erapor-editor] .pengisian-header-card');
+    var header = document.querySelector('[data-erapor-editor] [data-erapor-header]');
     var toTop = document.querySelector('[data-erapor-scroll-top]');
-    var compact = false;
-    var naturalTop = 0;
     var ticking = false;
-    var ENTER = 80;   // px melewati posisi awal header sebelum ringkas
-    var EXIT = 20;    // histeresis agar tidak berkedip di ambang batas
     var SHOW_TOP = 480;
 
-    function measure() {
-      if (!header || compact) return;
-      naturalTop = header.getBoundingClientRect().top + window.pageYOffset;
-    }
-
-    function setCompact(on) {
-      if (!header || on === compact) return;
-      if (on) {
-        var full = header.offsetHeight;
-        header.classList.add('is-compact');
-        header.style.marginBottom = Math.max(0, full - header.offsetHeight) + 'px';
-      } else {
-        header.classList.remove('is-compact');
-        header.style.marginBottom = '';
-      }
-      compact = on;
+    function syncHeaderHeight() {
+      if (!header) return;
+      document.documentElement.style.setProperty('--erapor-header-h', Math.ceil(header.getBoundingClientRect().height) + 16 + 'px');
     }
 
     function update() {
       ticking = false;
-      var y = window.pageYOffset;
-      if (header) {
-        if (!compact && y > naturalTop + ENTER) setCompact(true);
-        else if (compact && y < naturalTop + EXIT) setCompact(false);
-      }
-      if (toTop) toTop.hidden = y < SHOW_TOP;
+      if (toTop) toTop.hidden = window.pageYOffset < SHOW_TOP;
     }
 
     function onScroll() {
@@ -48,13 +26,12 @@
       window.requestAnimationFrame(update);
     }
 
-    measure();
+    if (header) {
+      syncHeaderHeight();
+      if (window.ResizeObserver) new window.ResizeObserver(syncHeaderHeight).observe(header);
+      else window.addEventListener('resize', syncHeaderHeight);
+    }
     window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', function () {
-      if (compact) { setCompact(false); }
-      measure();
-      onScroll();
-    });
     if (toTop) {
       toTop.addEventListener('click', function () {
         var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;

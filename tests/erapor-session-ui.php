@@ -186,8 +186,13 @@ eraporUiCheck($pendingXPath->query('//button[@data-erapor-confirm or @data-erapo
     'Once received, teacher cannot submit again and sees the pending approval state');
 eraporUiCheck($pendingXPath->query('//*[@data-erapor-scroll-top and @hidden]')->length === 1
     && str_contains($pendingHtml, 'erapor-sticky.js')
-    && $pendingXPath->query('//main[@data-erapor-editor]//section[contains(@class,"pengisian-header-card")]')->length === 1,
-    'Sticky header script and hidden scroll-to-top button are present inside the editor');
+    && $pendingXPath->query('//main[@data-erapor-editor]/header[@data-erapor-header]')->length === 1
+    && $pendingXPath->query('//header[@data-erapor-header]//a[contains(@class,"pengisian-back")]')->length === 1
+    && $pendingXPath->query('//header[@data-erapor-header]//*[@data-erapor-filter="all"]')->length === 1
+    && $pendingXPath->query('//header[@data-erapor-header]//*[@data-erapor-filter="empty"]')->length === 1
+    && $pendingXPath->query('//header[@data-erapor-header]//*[@data-erapor-status]')->length === 1
+    && $pendingXPath->query('//header[@data-erapor-header]//*[@data-erapor-overall-count]')->length === 1,
+    'Full-width sticky header holds back button, save status, progress, and the Semua/Belum Diisi filter');
 eraporUiCheck($pendingXPath->query('//*[@data-ummi-test-field and not(@disabled)]')->length === 0
     && $pendingXPath->query('//*[@data-ummi-test-field="tanggal_tes" and @disabled]')->length > 0,
     'Finalized Ummi test date, volume, grade and order controls are disabled');

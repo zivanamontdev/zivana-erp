@@ -696,28 +696,43 @@ button.teacher-report-action:focus-visible,
 }
 .pengisian-rapor-progress { min-height: calc(30px + var(--space-2)); } /* ruang untuk thumb progress 30px */
 
-/* ---------- eRapor: header sticky (selalu terlihat) + tombol kembali ke atas ---------- */
-.erapor-session .pengisian-header-card { position:sticky; top:0; z-index:40; }
-.erapor-session .pengisian-header-card.is-compact {
-  padding:.75rem 1.5rem; border-radius:0 0 1rem 1rem;
-  box-shadow:0 calc(0.25 * var(--ui-unit)) calc(0.75 * var(--ui-unit)) rgba(4, 4, 4, 0.12);
+/* ---------- eRapor: header penuh-lebar yang menempel + tombol kembali ke atas ---------- */
+/* Header satu keadaan (tanpa mode ringkas): tinggi tetap sehingga tidak bergeser saat digulir. */
+.focus-shell { overflow-x:clip; } /* 100vw header tidak boleh memunculkan gulir horizontal; clip tidak merusak sticky */
+.erapor-session > .pengisian-header-bar {
+  position:sticky; top:0; z-index:40; box-sizing:border-box; width:100vw;
+  margin-inline:calc(50% - 50vw); margin-top:calc(-1 * var(--page-gutter-block));
+  background:var(--color-neutral-white); border-bottom:1px solid var(--color-neutral-100);
+  box-shadow:0 calc(0.25 * var(--ui-unit)) calc(0.75 * var(--ui-unit)) rgba(4, 4, 4, 0.08);
 }
-/* Ringkas: sembunyikan keterangan sekunder; aksi, progres, dan status simpan tetap terlihat. */
-.erapor-session .pengisian-header-card.is-compact h1,
-.erapor-session .pengisian-header-card.is-compact .pengisian-approval-status,
-.erapor-session .pengisian-header-card.is-compact .erapor-share-hint,
-.erapor-session .pengisian-header-card.is-compact .pengisian-rapor-warning,
-.erapor-session .pengisian-header-card.is-compact .erapor-session-notice { display:none; }
-.erapor-session .pengisian-header-card.is-compact .pengisian-header-top { margin-bottom:var(--space-2); }
-.erapor-session .pengisian-header-card.is-compact .pengisian-student-name { font-size:1rem; }
-.erapor-session .pengisian-header-card.is-compact .erapor-save-status { margin-top:var(--space-1); }
+.pengisian-header-inner {
+  box-sizing:border-box; width:100%; margin-inline:auto; display:grid; gap:var(--space-2);
+  max-width:calc(61.25 * var(--ui-unit) + 2 * var(--page-gutter-inline)); padding:.75rem var(--page-gutter-inline);
+}
+.pengisian-header-row { display:flex; align-items:center; gap:var(--space-3); min-width:0; }
+.pengisian-header-row .pengisian-title { flex:1 1 auto; display:grid; gap:2px; min-width:0; }
+.pengisian-header-bar .pengisian-student-name { margin:0; font-size:1.125rem; font-weight:var(--font-weight-bold); line-height:1.4; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.pengisian-header-bar .erapor-save-status { margin:0; }
+.pengisian-header-bar .pengisian-back { margin:0; flex:0 0 auto; display:inline-flex; }
+.pengisian-header-bar .pengisian-header-actions { margin-left:0; flex:0 0 auto; }
+.pengisian-header-row--meta { flex-wrap:wrap; gap:var(--space-2) var(--space-5); }
+.pengisian-header-row--meta .pengisian-rapor-progress { flex:1 1 16rem; min-width:0; }
+.pengisian-header-bar .erapor-filter { margin:0; flex:0 0 auto; }
+.pengisian-header-bar .erapor-save-actions { margin:0; }
+.erapor-session .pengisian-meta-card { position:static; }
+.pengisian-meta-card .pengisian-rapor-warning { margin-bottom:0; }
+/* Judul bagian yang di-scroll-ke (kesalahan isian, pindah bagian) tidak tertutup header. */
+.erapor-session .erapor-page, .erapor-session .erapor-section, .erapor-session [data-erapor-question] { scroll-margin-top:var(--erapor-header-h, 9rem); }
 .erapor-scroll-top { position:fixed; right:1.5rem; bottom:1.5rem; z-index:90; }
 .erapor-scroll-top [hidden] { display:none !important; }
 .erapor-scroll-top .ui-button { background:var(--color-neutral-white); box-shadow:0 calc(0.25 * var(--ui-unit)) calc(0.75 * var(--ui-unit)) rgba(4, 4, 4, 0.12); }
 .erapor-scroll-top .ui-button-icon svg { transform:rotate(180deg); }
 @media (max-width: 40rem) {
-  .erapor-session .pengisian-header-card.is-compact { padding:.625rem 1rem; }
-  .erapor-session .pengisian-header-card.is-compact .pengisian-back--inside { display:none; }
+  .erapor-session > .pengisian-header-bar { margin-top:0; }
+  .pengisian-header-inner { padding:.625rem 1rem; max-width:none; }
+  .pengisian-header-bar .pengisian-student-name { font-size:1rem; }
+  .pengisian-header-row--meta { gap:var(--space-2); }
+  .pengisian-header-row--meta .pengisian-rapor-progress { flex:1 1 100%; }
   /* Di atas bar Sebelumnya/Selanjutnya (fixed bawah). */
   .erapor-scroll-top { right:1rem; bottom:calc(var(--report-actions-height, 5.5rem) + .75rem + env(safe-area-inset-bottom, 0px)); }
 }

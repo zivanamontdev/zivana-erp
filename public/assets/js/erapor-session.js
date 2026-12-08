@@ -443,7 +443,10 @@
         submits.forEach(function (button) { button.hidden = !last; });
         updatePagerHint(incompleteDocuments());
       }
-      try { window.history.replaceState(null, '', '#bagian-' + (index + 1)); } catch (error) { /* abaikan */ }
+      // Jangan menulis #bagian-1 saat pertama kali dibuka tanpa hash: Chrome lalu menggulir halaman ke bagian itu sehingga header terlewat.
+      if (scrollToTop !== false || window.location.hash) {
+        try { window.history.replaceState(null, '', '#bagian-' + (index + 1)); } catch (error) { /* abaikan */ }
+      }
       if (steps[index] && steps[index].parentElement) {
         var nav = steps[index].parentElement;
         nav.scrollLeft = Math.max(0, steps[index].offsetLeft - (nav.clientWidth - steps[index].offsetWidth) / 2);
