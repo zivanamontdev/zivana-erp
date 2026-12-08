@@ -188,8 +188,9 @@ eraporUiCheck($pendingXPath->query('//*[@data-erapor-scroll-top and @hidden]')->
     && str_contains($pendingHtml, 'erapor-sticky.js')
     && $pendingXPath->query('//main[@data-erapor-editor]/header[@data-erapor-header]')->length === 1
     && $pendingXPath->query('//header[@data-erapor-header]//a[contains(@class,"pengisian-back")]')->length === 1
-    && $pendingXPath->query('//header[@data-erapor-header]//*[@data-erapor-filter="all"]')->length === 1
-    && $pendingXPath->query('//header[@data-erapor-header]//*[@data-erapor-filter="empty"]')->length === 1
+    && $pendingXPath->query('//header[@data-erapor-header]//*[@data-erapor-filter-menu]//button[@data-erapor-filter="empty" and normalize-space(.)="Belum Diisi"]')->length === 1
+    && $pendingXPath->query('//header[@data-erapor-header]//*[@data-erapor-filter-menu]//button[@data-erapor-filter="filled" and normalize-space(.)="Sudah Diisi"]')->length === 1
+    && $pendingXPath->query('//*[@data-erapor-filter="all"]')->length === 0
     && $pendingXPath->query('//header[@data-erapor-header]//*[@data-erapor-status]')->length === 1
     && $pendingXPath->query('//header[@data-erapor-header]//*[@data-erapor-overall-count]')->length === 1,
     'Full-width sticky header holds back button, save status, progress, and the Semua/Belum Diisi filter');
@@ -219,7 +220,10 @@ eraporUiCheck($reference->length === 1 && str_contains($reference->item(0)->text
 eraporUiCheck($refXpath->query('//*[@data-erapor-reference]//select|//*[@data-erapor-reference][@data-erapor-key]')->length === 0, 'TS Ganjil reference is not an editable/autosaved field');
 unset($form['documents'][0]['reference']);
 
-eraporUiCheck($xpath->query('//*[@data-erapor-filter="all"]')->length === 1 && $xpath->query('//*[@data-erapor-filter="empty"]')->length === 1, 'Filter Semua / Belum Diisi rendered');
+eraporUiCheck($xpath->query('//*[@data-erapor-filter="empty"]')->length === 1 && $xpath->query('//*[@data-erapor-filter="filled"]')->length === 1, 'Filter menu Belum Diisi / Sudah Diisi rendered');
+eraporUiCheck($xpath->query('//*[@data-erapor-draft and contains(normalize-space(.),"Simpan") and not(contains(normalize-space(.),"Draft"))]')->length >= 1
+    && $xpath->query('//a[@data-erapor-pdf]//*[contains(@class,"ui-button-icon")]//svg')->length === 1,
+    'Save button reads "Simpan" and the preview button carries an eye icon');
 eraporUiCheck($xpath->query('//section[@data-erapor-type="BING" and @data-erapor-optional="true"]//*[@data-erapor-bing-fields and @hidden]')->length === 1
     && $xpath->query('//button[@data-erapor-bing-start]')->length === 1, 'Empty optional BING waits for explicit start');
 eraporUiCheck($xpath->query('//textarea[@data-erapor-entry="AGAMA" and starts-with(@data-erapor-key,"catatan:")]')->length === 1, 'Agama has one Laporan Perkembangan Agama textarea');

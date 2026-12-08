@@ -736,3 +736,12 @@ button.teacher-report-action:focus-visible,
   /* Di atas bar Sebelumnya/Selanjutnya (fixed bawah). */
   .erapor-scroll-top { right:1rem; bottom:calc(var(--report-actions-height, 5.5rem) + .75rem + env(safe-area-inset-bottom, 0px)); }
 }
+
+/* ---------- eRapor: tombol filter dengan menu ---------- */
+.pengisian-header-bar .erapor-filter-menu { margin:0; flex:0 0 auto; }
+.erapor-filter-menu > .ui-button { margin-block:0; background:var(--color-neutral-white); }
+.erapor-filter-menu > .ui-button.is-filter-active { border-color:var(--color-red-600); color:var(--color-red-600); }
+.erapor-filter-dropdown { min-width:11rem; }
+.erapor-filter-dropdown button { position:relative; padding-inline-start:2rem; }
+.erapor-filter-dropdown button.is-selected { font-weight:var(--font-weight-bold); color:var(--color-red-600); }
+.erapor-filter-dropdown button.is-selected::before { content:''; position:absolute; inset-inline-start:.75rem; top:50%; width:.6rem; height:.35rem; margin-top:-.28rem; border-left:2px solid currentColor; border-bottom:2px solid currentColor; transform:rotate(-45deg); }

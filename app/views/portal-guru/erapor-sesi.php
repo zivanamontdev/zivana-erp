@@ -126,7 +126,7 @@ require VIEW_PATH . '/layouts/focus-header.php';
     ?>
     <?php
     $pdfUrl = BASE_PATH . '/erapor/sesi/' . (int)$session['id'] . '/pdf';
-    $pdfLabel = !empty($hasOfficialPdf) ? 'Lihat PDF Resmi' : 'Pratinjau PDF';
+    $pdfLabel = !empty($hasOfficialPdf) ? 'Lihat PDF Resmi' : 'Pratinjau';
     $pageTotal = count($form['documents']);
     ?>
     <?php // Header penuh-lebar yang menempel di atas: kembali, nama murid, aksi, progres, dan filter. Satu keadaan tetap (tanpa mode ringkas) supaya tidak bergeser saat digulir. ?>
@@ -139,17 +139,17 @@ require VIEW_PATH . '/layouts/focus-header.php';
                     <p class="erapor-save-status" data-erapor-status role="status" aria-live="polite">Semua perubahan tersimpan.</p>
                 </div>
             <div class="pengisian-header-icons">
-                <?= uiButton($pdfLabel, 'outline', ['icon'=>'icon_file_text', 'iconOnly'=>true, 'marginVertical'=>0, 'attributes'=>['title'=>$pdfLabel, 'data-erapor-open-url'=>$pdfUrl]]) ?>
+                <?= uiButton($pdfLabel, 'outline', ['icon'=>'icon_eye', 'iconOnly'=>true, 'marginVertical'=>0, 'attributes'=>['title'=>$pdfLabel, 'data-erapor-open-url'=>$pdfUrl]]) ?>
                 <?php if (!empty($form['approvals'])): ?><?= uiButton('Alur Persetujuan', 'outline', ['icon'=>'icon_clipboard_check', 'iconOnly'=>true, 'marginVertical'=>0, 'attributes'=>['title'=>'Alur Persetujuan', 'data-modal-open'=>'erapor-approval-modal']]) ?><?php endif; ?>
-                <?php if ($canSaveDraft): ?><?= uiButton('Simpan Draft', 'outline', ['icon'=>'icon_save', 'iconOnly'=>true, 'marginVertical'=>0, 'attributes'=>['title'=>'Simpan Draft', 'data-erapor-draft'=>true]]) ?><?php endif; ?>
+                <?php if ($canSaveDraft): ?><?= uiButton('Simpan', 'outline', ['icon'=>'icon_save', 'iconOnly'=>true, 'marginVertical'=>0, 'attributes'=>['title'=>'Simpan', 'data-erapor-draft'=>true]]) ?><?php endif; ?>
                 <?= $renderShare(true) ?>
             </div>
             <div class="pengisian-header-actions">
-                <a class="ui-button ui-button--outline" href="<?= e($pdfUrl) ?>" target="_blank" rel="noopener" data-erapor-pdf><?= e($pdfLabel) ?></a>
+                <a class="ui-button ui-button--outline" href="<?= e($pdfUrl) ?>" target="_blank" rel="noopener" data-erapor-pdf><span class="ui-button-icon" aria-hidden="true"><?= icon('icon_eye') ?></span><span class="ui-button-label"><?= e($pdfLabel) ?></span></a>
                 <?php if (!empty($form['approvals'])): ?><?= uiButton('Alur Persetujuan', 'outline', ['icon'=>'icon_clipboard_check', 'iconOnly'=>true, 'marginVertical'=>0, 'attributes'=>['title'=>'Alur Persetujuan', 'data-modal-open'=>'erapor-approval-modal']]) ?><?php endif; ?>
                 <?= $renderShare(false) ?>
                 <?php if ($canSaveDraft): ?>
-                    <?= uiButton('Simpan Draft', 'outline', ['icon'=>'icon_save', 'marginVertical'=>0, 'attributes'=>['data-erapor-draft'=>true]]) ?>
+                    <?= uiButton('Simpan', 'outline', ['icon'=>'icon_save', 'marginVertical'=>0, 'attributes'=>['data-erapor-draft'=>true]]) ?>
                 <?php endif; ?>
                 <?php if ($canSend && $session['status'] === 'BELUM_DIISI'): ?>
                     <?php // Aktif setelah semua rapor wajib lengkap (diatur erapor-session.js dari data server). ?>
@@ -164,10 +164,16 @@ require VIEW_PATH . '/layouts/focus-header.php';
                     <?= uiProgress($filled, $required, ['label'=>'Progress isian rapor', 'fillAttributes'=>['data-erapor-overall-bar'=>true]]) ?>
                     <span data-erapor-overall-count><?= (int)$filled ?> dari <?= (int)$required ?></span>
                 </div>
-                <div class="erapor-filter" role="group" aria-label="Filter isian">
-                    <span class="erapor-filter-label">Tampilkan:</span>
-                    <?= uiButton('Semua', 'tabular-active', ['marginVertical'=>0, 'attributes'=>['data-erapor-filter'=>'all']]) ?>
-                    <?= uiButton('Belum Diisi', 'tabular-inactive', ['marginVertical'=>0, 'attributes'=>['data-erapor-filter'=>'empty']]) ?>
+                <?php // Filter isian: satu tombol dengan menu (Belum Diisi / Sudah Diisi). Klik pilihan aktif lagi untuk menampilkan semua. ?>
+                <div class="action-menu erapor-filter-menu" data-action-menu data-erapor-filter-menu>
+                    <button type="button" class="ui-button ui-button--outline" data-action-menu-toggle aria-haspopup="menu" aria-label="Filter isian">
+                        <span class="ui-button-label" data-erapor-filter-label>Tampilkan</span>
+                        <span class="ui-button-icon erapor-share-caret" aria-hidden="true"><?= icon('icon_chevron') ?></span>
+                    </button>
+                    <div class="action-menu-dropdown erapor-filter-dropdown" role="menu">
+                        <button type="button" role="menuitemradio" aria-checked="false" data-erapor-filter="empty">Belum Diisi</button>
+                        <button type="button" role="menuitemradio" aria-checked="false" data-erapor-filter="filled">Sudah Diisi</button>
+                    </div>
                 </div>
             </div>
             <div class="erapor-save-actions" data-erapor-recovery hidden>

@@ -500,23 +500,29 @@
       });
     }
 
-    // ---- Filter "Semua" / "Belum Diisi" ----
+    // ---- Filter isian: tombol menu "Belum Diisi" / "Sudah Diisi" (tanpa pilihan = semua) ----
     // Diterapkan saat filter diklik atau pindah halaman (bukan setiap klik jawaban) agar kartu tidak melompat saat diisi.
+    // "Sudah Diisi" = semua isian di kartu terisi; kartu yang baru sebagian terisi hanya muncul di "Belum Diisi".
     var filterMode = 'all';
+    var FILTER_LABELS = {empty: 'Belum Diisi', filled: 'Sudah Diisi'};
     function applyFilter() {
-      var only = filterMode === 'empty';
+      var only = filterMode !== 'all';
+      var toggleLabel = root.querySelector('[data-erapor-filter-label]');
+      if (toggleLabel) toggleLabel.textContent = only ? 'Tampilkan: ' + FILTER_LABELS[filterMode] : 'Tampilkan';
+      var menuToggle = root.querySelector('[data-erapor-filter-menu] [data-action-menu-toggle]');
+      if (menuToggle) menuToggle.classList.toggle('is-filter-active', only);
       root.querySelectorAll('[data-erapor-filter]').forEach(function (button) {
         var on = button.dataset.eraporFilter === filterMode;
-        button.classList.toggle('ui-button--tabular-active', on);
-        button.classList.toggle('ui-button--tabular-inactive', !on);
-        button.setAttribute('aria-pressed', on ? 'true' : 'false');
+        button.setAttribute('aria-checked', on ? 'true' : 'false');
+        button.classList.toggle('is-selected', on);
       });
       pages.forEach(function (page) {
         page.classList.toggle('is-filtering', only);
         var visible = 0;
         page.querySelectorAll('[data-erapor-question]').forEach(function (card) {
           var entries = sectionEntries(card);
-          var hide = only && entries.every(function (entry) { return valueOf(entry) !== null; });
+          var allFilled = entries.every(function (entry) { return valueOf(entry) !== null; });
+          var hide = only && (filterMode === 'empty' ? allFilled : !allFilled);
           card.classList.toggle('is-filtered', hide);
           if (!hide) visible++;
         });
@@ -529,9 +535,9 @@
           empty = document.createElement('p');
           empty.className = 'erapor-filter-empty';
           empty.setAttribute('data-erapor-filter-empty', '');
-          empty.textContent = 'Tidak ada isian yang belum diisi di bagian ini.';
           page.appendChild(empty);
         }
+        empty.textContent = filterMode === 'filled' ? 'Belum ada isian yang sudah diisi di bagian ini.' : 'Tidak ada isian yang belum diisi di bagian ini.';
         empty.hidden = !(only && visible === 0);
       });
     }
@@ -810,7 +816,8 @@
       if (event.target.closest('[data-erapor-prev]')) { flush(); showPage(currentPage - 1, true); return; }
       if (event.target.closest('[data-erapor-next]')) { flush(); showPage(currentPage + 1, true); return; }
       var filterButton = event.target.closest('[data-erapor-filter]');
-      if (filterButton) { filterMode = filterButton.dataset.eraporFilter; applyFilter(); return; }
+      // Memilih pilihan yang sedang aktif sekali lagi mematikan filter (kembali menampilkan semua).
+      if (filterButton) { var chosen = filterButton.dataset.eraporFilter; filterMode = filterMode === chosen ? 'all' : chosen; applyFilter(); return; }
       var bingStart = event.target.closest('[data-erapor-bing-start]');
       if (bingStart) {
         var bingPage = bingStart.closest('[data-erapor-page]');
