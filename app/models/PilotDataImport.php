@@ -182,8 +182,8 @@ final class PilotDataImport
         return preg_match('/^\d+$/', $value) ? (int) $value : null;
     }
 
-    /** Sheet pertama: [baris (sel kosong = ''), tautan [indeks baris][indeks kolom] => URL]. */
-    private static function readRows(string $path): array
+    /** Sheet bernomor (default pertama): [baris, tautan [indeks baris][indeks kolom] => URL]. */
+    public static function readRows(string $path,int $sheetNumber=1): array
     {
         if (!class_exists(ZipArchive::class)) throw new RuntimeException('Ekstensi PHP zip tidak tersedia untuk membaca .xlsx.');
         $zip = new ZipArchive();
@@ -198,8 +198,9 @@ final class PilotDataImport
                 $strings[] = $text;
             }
         }
-        $sheet = $zip->getFromName('xl/worksheets/sheet1.xml');
-        $relsXml = $zip->getFromName('xl/worksheets/_rels/sheet1.xml.rels');
+        if ($sheetNumber<1) throw new DomainException('Nomor sheet tidak valid.');
+        $sheet = $zip->getFromName('xl/worksheets/sheet'.$sheetNumber.'.xml');
+        $relsXml = $zip->getFromName('xl/worksheets/_rels/sheet'.$sheetNumber.'.xml.rels');
         $zip->close();
         $targets = [];
         if ($relsXml !== false) {
@@ -207,7 +208,7 @@ final class PilotDataImport
                 if (str_ends_with((string) $rel['Type'], '/hyperlink')) $targets[(string) $rel['Id']] = (string) $rel['Target'];
             }
         }
-        if ($sheet === false) throw new DomainException('Sheet pertama tidak ditemukan di file Excel.');
+        if ($sheet === false) throw new DomainException('Sheet '.$sheetNumber.' tidak ditemukan di file Excel.');
         $xml = simplexml_load_string($sheet);
         $rows = []; $refs = [];
         foreach ($xml->sheetData->row as $row) {
