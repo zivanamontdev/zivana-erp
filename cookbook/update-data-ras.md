@@ -12,6 +12,23 @@ Sumber privat: `Data Piloting E-Rapor Zivana.xlsx`, SHA256 `d26d776e57a4676e5c3a
 - Satu penugasan PIC yang sebelumnya kosong kini terisi pada sumber baru dan lokal (rincian ada di laporan privat).
 - Jalankan ulang: 0 tambah/ubah, 123 tetap.
 - Wali kelas Pucuk lokal dipasang Nurrahma. Alur/TTD dan snapshot sesi tidak diubah oleh importer.
+- Pemeriksaan lanjutan akun/mapping: 23 guru aktif, 123 PIC dan wali sesuai sumber. Satu kelas dari 9 data pilot lama direkonsiliasi tanpa sesi rapor. Mapping wali kelas dari data lokal lama juga diselaraskan. Ulang sinkronisasi: 0 perubahan.
+- Uji HTTP lokal: 23/23 login dan dashboard berhasil, 123/123 detail murid milik PIC dapat dibuka, 23/23 akses lintas PIC ditolak.
+
+## Akun guru, PIC, dan wali: paket impor tambahan
+`database/sync-ras-teachers.php` membaca nama wali/PIC dari workbook, mencocokkan akun lama menurut identitas nama (termasuk dua alias ejaan yang sudah dikenal), menolak identitas ambigu/role salah/nonaktif. Akun yang belum ada dibuat; **hash password akun lama tidak diubah**. Tidak mengambil gambar TTD dari Excel. Wali dipasang menurut kelas; pergantian PIC/kelas pada murid yang sudah memiliki sesi harus direkonsiliasi terpisah, bukan menulis ulang snapshot.
+
+```
+docker compose --env-file docker/compose.env exec -T web php database/sync-ras-teachers.php '/var/www/html/Data Piloting E-Rapor Zivana.xlsx' --apply --sql=/var/www/html/docker/out/update-ras-teachers-private.sql --credentials=/var/www/html/docker/out/ras-production-accounts-private.json --audit=/var/www/html/docker/out/audit-ras-mapping-private.sql
+```
+
+File privat lokal:
+- `docker/out/credentials-local-private.txt`: daftar lengkap 23 login lokal, bukan akun/password production.
+- `docker/out/update-ras-teachers-private.sql`: pembuatan akun hanya bila belum ada, mapping PIC/kelas dan wali.
+- `docker/out/ras-production-accounts-private.json`: password acak **usulan untuk akun yang benar-benar dibuat oleh patch di production**. Tidak berlaku bagi akun yang sudah ada di production. SQL dan JSON harus berasal dari ekspor yang sama; regenerasi salah satunya saja dapat membuat usulan password tidak cocok.
+- `docker/out/audit-ras-mapping-private.sql`: read-only, 123 baris perbandingan kelas/PIC dan jumlah sesi untuk dipakai sebelum dan setelah impor.
+
+`credentials` lama tidak ditimpa dengan password production yang belum diverifikasi. Setelah impor production, lengkapi file privat itu dengan akun yang benar-benar dibuat; akun lama tetap memakai password semula atau reset melalui mekanisme admin sekolah.
 
 ## Data bermasalah yang sengaja dilewati
 - Satu murid pada nomor 79: NISN 11 digit (bukan 10). Jangan potong/tebak nomornya.
@@ -36,8 +53,8 @@ SQL berisi data pribadi: jangan dikomit, jangan taruh di public, jangan kirim ke
 2. Deploy kode terbaru. Untuk pembaruan master murid ini tidak ada migrasi struktur baru.
 3. Pastikan migrasi `20261022_murid_data_opsional.sql` sudah pernah diterapkan. Di production sebelumnya sudah diterapkan; **jangan jalankan ulang atau jalankan bootstrap --fresh**.
 4. Sebelum impor, bandingkan patch privat dengan ekspor tabel `murid`, `kelas`, `kelas_guru_murid`, dan guru production terbaru. Verifikasi nama unik dan hanya satu tahun ajaran aktif. Jangan memakai hasil perbandingan lokal sebagai bukti keadaan production.
-5. Setelah review tersebut, impor `docker/out/update-ras-private.sql` melalui phpMyAdmin ke database production yang benar. SQL bertransaksi dan bisa diulang tanpa duplikasi; mengisi nilai sumber non-kosong, mempertahankan field ambigu, tidak menghapus murid, tidak mengganti penugasan lama dan tidak menyentuh nilai/approval/TTD/PDF. Jika error: rollback dan periksa, jangan lanjutkan sebagian.
-6. Verifikasi 123 nama sumber, data pribadi, PIC yang sebelumnya kosong, serta dashboard beberapa guru. Semua PIC/wali yang sudah ada tetap perlu dicocokkan dengan workbook. Guru belum ditemukan tidak otomatis dibuat di production.
+5. Jalankan `docker/out/audit-ras-mapping-private.sql` di phpMyAdmin terlebih dahulu. Hentikan jika ada nama guru/murid ambigu, role/nonaktif, atau kelas/PIC berbeda pada murid yang sudah memiliki sesi. Review akun production dengan daftar 23 guru; pastikan alamat email usulan tidak dimiliki orang lain. Setelah review tersebut, impor `docker/out/update-ras-private.sql` melalui phpMyAdmin ke database production yang benar. SQL bertransaksi dan bisa diulang tanpa duplikasi; mengisi nilai sumber non-kosong, mempertahankan field ambigu, tidak menghapus murid, tidak mengganti penugasan lama dan tidak menyentuh nilai/approval/TTD/PDF. Jika error: rollback dan periksa, jangan lanjutkan sebagian.
+6. Impor `docker/out/update-ras-teachers-private.sql` setelah patch master murid. Tidak ada migrasi tabel baru untuk akun/mapping, tetapi tabel wali kelas dari implementasi approval sebelumnya harus sudah tersedia. Patch tidak mereset password lama; konflik PIC/kelas pada murid dengan sesi lama tidak dipaksa. Jalankan ulang SQL audit, pastikan seluruh mapping cocok, lalu uji login semua guru dan akses scope seperti pengujian lokal sebelum mengakhiri maintenance. Verifikasi 123 nama sumber, data pribadi, PIC yang sebelumnya kosong, serta dashboard beberapa guru. Semua PIC/wali yang sudah ada tetap perlu dicocokkan dengan workbook. Guru belum ditemukan tidak otomatis dibuat di production.
 7. Untuk fitur RAS Pucuk yang ikut deployment: masih perlu seed `rubrik_ras_pucuk_seed.json` menggunakan `EraporRasSeed::apply`; ini impor rubrik, bukan migrasi tabel. Siapkan jalur admin sementara yang aman, atau patch seed SQL terpisah, lalu hapus alat sementara. **Jangan memakai SQL master murid sebagai pengganti seed rubrik.** Draf Pucuk lama (mis. sesi Aidyn) tidak dikonversi otomatis; rekonsiliasi harus terpisah.
 8. Watermark baru tidak memerlukan migrasi atau perubahan PDF yang sudah terbit.
 
