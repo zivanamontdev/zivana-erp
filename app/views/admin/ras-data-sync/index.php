@@ -4,13 +4,14 @@
 <h2>Perbarui Data dari Excel</h2>
 <p>Perbarui murid, akun guru, PIC dan wali dari sheet DAFTAR MURID RAS (123 murid). Tidak menghapus data rapor atau mereset password lama. Backup database dahulu.</p>
 <p><strong>Selama proses:</strong> atur <code>ERAPOR_API_ENABLED=false</code>. Jangan gunakan halaman Reset Data.</p>
-<?php if($error): ?><p role="alert"><?= e($error) ?> Tidak ada perubahan yang disimpan oleh permintaan ini.</p><?php endif; ?>
+<?php if($error): ?><div role="alert" style="padding:16px;margin:16px 0;background:#fff0f0;border:2px solid #c62828;border-radius:8px"><strong>Pemeriksaan / sinkronisasi dihentikan</strong><p><?= e($error) ?></p><p>Tidak ada perubahan yang disimpan oleh permintaan ini.</p></div><?php endif; ?>
 <?php if($result): ?>
 <h2><?= $result['applied']?'Sinkronisasi berhasil':'Hasil Periksa — belum ada perubahan' ?></h2>
 <dl>
 <dt>Murid sumber</dt><dd><?= (int)$result['students']['rows'] ?></dd>
 <dt>Murid baru / berubah / tetap</dt><dd><?= (int)$result['students']['new'] ?> / <?= (int)$result['students']['updated'] ?> / <?= (int)$result['students']['unchanged'] ?></dd>
 <dt>Guru / akun baru</dt><dd><?= (int)$result['teachers']['teachers'] ?> / <?= (int)$result['teachers']['accounts_created'] ?></dd>
+<dt>Transfer kepemilikan sesi lama (semua status)</dt><dd><?= (int)$result['teachers']['session_transfers'] ?></dd>
 <dt>Perubahan PIC / kelas / wali kelas</dt><dd><?= (int)$result['teachers']['mapping_changes'] ?> / <?= (int)$result['teachers']['class_changes'] ?> / <?= (int)$result['teachers']['wali_changes'] ?></dd>
 </dl>
 <?php if($result['students']['fields']): ?><h3>Kolom murid berubah</h3><ul><?php foreach($result['students']['fields'] as $field=>$count): ?><li><?= e($field) ?>: <?= (int)$count ?></li><?php endforeach; ?></ul><?php endif; ?>
@@ -28,11 +29,12 @@
 <?= uiField('token','Token Sinkronisasi',['type'=>'password','variant'=>'form','inputAttributes'=>['required'=>'required','autocomplete'=>'off']]) ?>
 <p><label>File Excel .xlsx (pilih lagi setelah Periksa)<br><input style="max-width:100%" type="file" name="workbook" accept=".xlsx" required></label></p>
 <?= uiField('confirmation','Konfirmasi untuk menjalankan',['variant'=>'form','placeholder'=>'SINKRONKAN DATA']) ?>
+<?php if($result && !$result['applied'] && $result['teachers']['session_transfers']): ?><p><label><input type="checkbox" name="transfer_confirmation" value="1"> Saya menyetujui transfer <?= (int)$result['teachers']['session_transfers'] ?> sesi lama ke PIC sesuai Excel. Status, nilai, riwayat pengisi, snapshot TTD/persetujuan dan PDF terbit tetap dipertahankan.</label></p><?php endif; ?>
 <div class="erapor-signer-actions">
 <?= uiButton('Periksa','outline',['type'=>'submit','attributes'=>['name'=>'mode','value'=>'check']]) ?>
 <?php if($result && !$result['applied']): ?><?= uiButton('Jalankan Sinkronisasi','primary',['type'=>'submit','attributes'=>['name'=>'mode','value'=>'apply']]) ?><?php endif; ?>
 </div>
 </form>
-<p>Jika file/data berubah sejak Periksa, proses ditolak. Konflik PIC/kelas pada murid yang sudah memiliki sesi rapor harus ditangani terpisah.</p>
+<p>Jika file/data berubah sejak Periksa, proses ditolak. PIC baru dapat mengambil alih sesi lama melalui persetujuan transfer. Perubahan kelas pada murid bersesi tetap memerlukan rekonsiliasi terpisah.</p>
 </section>
 <?php require VIEW_PATH.'/layouts/shell-footer.php'; ?>

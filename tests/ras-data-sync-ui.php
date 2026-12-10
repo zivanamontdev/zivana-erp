@@ -5,6 +5,8 @@ foreach(['RAS_DATA_SYNC_TOKEN','Superadmin','hash_equals','is_uploaded_file','SI
 foreach(['ERAPOR_API_ENABLED','GET_LOCK','FOR UPDATE','beginTransaction','rollBack','commit','fingerprint','accounts_created','mapping_changes','class_changes','wali_changes'] as $s)$check(str_contains($job,$s));
 foreach(['csrf_token','multipart/form-data','fingerprint','Jalankan Sinkronisasi','Periksa'] as $s)$check(str_contains($view,$s));
 $check(str_contains($routes,"'/sistem/sinkronisasi-ras'"));$check(str_contains($config,"'RAS_DATA_SYNC_TOKEN'"));
+foreach(['TRANSFER_PIC:','allowTransfers','Transfer PIC sesi memerlukan Superadmin aktif','session_transfers'] as $s)$check(str_contains($job,$s));
+$check(str_contains($view,'transfer_confirmation'));
 $check(!str_contains($controller,'DataResetSeeder') && !str_contains($job,'DataResetSeeder'));
 $check(!preg_match('/\b(shell_exec|passthru|proc_open|exec)\s*\(/',$controller));
 echo "PASS: $n browser workbook sync safety/UI contracts.\n";

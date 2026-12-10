@@ -2,8 +2,8 @@
 /** Transactional browser adapter. Does not reset grades, approvals, PDFs, signatures or old passwords. */
 final class RasWorkbookSyncJob
 {
-    private const TABLES=['tahun_ajaran','kelas','murid','jabatan','users','karyawan','kelas_guru_murid','erapor_wali_kelas','erapor_sesi'];
-    public static function run(PDO $db,string $file,bool $apply,string $expected=''): array
+    private const TABLES=['tahun_ajaran','kelas','murid','jabatan','users','karyawan','kelas_guru_murid','erapor_wali_kelas','erapor_sesi','erapor_sesi_log'];
+    public static function run(PDO $db,string $file,bool $apply,string $expected='',int $actor=0,bool $allowTransfers=false): array
     {
         if($db->getAttribute(PDO::ATTR_DRIVER_NAME)!=='mysql' || $db->inTransaction())throw new RuntimeException('Koneksi MySQL khusus diperlukan.');
         if(defined('ERAPOR_API_ENABLED') && ERAPOR_API_ENABLED)throw new DomainException('Ubah ERAPOR_API_ENABLED=false selama sinkronisasi.');
@@ -22,11 +22,21 @@ final class RasWorkbookSyncJob
             foreach($teachers['accounts'] as $a){$q=$db->prepare('SELECT COUNT(*) FROM users WHERE email=?');$q->execute([$a['email']]);if((int)$q->fetchColumn())throw new DomainException('Email akun baru sudah dipakai: '.$a['email']);}
             $result=['fingerprint'=>$fingerprint,'students'=>$students['report'],'teachers'=>$teachers['report'],'applied'=>false,'accounts'=>[]];
             if($apply){
+                if($teachers['transfers']){
+                    if(!$allowTransfers)throw new DomainException('Centang persetujuan transfer PIC sesi lama dahulu.');
+                    $q=$db->prepare("SELECT COUNT(*) FROM users u JOIN roles r ON r.id=u.role_id WHERE u.id=? AND u.is_active=1 AND r.nama='Superadmin'");$q->execute([$actor]);if(!(int)$q->fetchColumn())throw new DomainException('Transfer PIC sesi memerlukan Superadmin aktif.');
+                }
                 foreach(array_merge($students['sql'],$teachers['sql']) as $sql)$db->exec($sql);
+                foreach($teachers['transfers'] as $transfer){
+                    $q=$db->query('SELECT u.id FROM users u JOIN karyawan k ON k.id=u.karyawan_id WHERE '.str_replace('nama,','k.nama,',$transfer['identity']).' AND u.is_active=1 AND k.is_active=1');$ids=$q->fetchAll(PDO::FETCH_COLUMN);
+                    if(count($ids)!==1)throw new RuntimeException('Akun PIC tujuan transfer tidak unik/aktif.');$to=(int)$ids[0];
+                    $q=$db->prepare('UPDATE erapor_sesi SET guru_user_id=? WHERE id=? AND guru_user_id=? AND status=?');$q->execute([$to,$transfer['id'],$transfer['from'],$transfer['status']]);if($q->rowCount()!==1)throw new RuntimeException('Sesi berubah saat transfer; dibatalkan.');
+                    $db->prepare('INSERT INTO erapor_sesi_log(sesi_id,aktor_id,aksi,status_lama,status_baru) VALUES(?,?,?,?,?)')->execute([$transfer['id'],$actor,'TRANSFER_PIC:'.$transfer['from'].':'.$to,$transfer['status'],$transfer['status']]);
+                }
                 $post=RasWorkbookSync::teachers($db,$file);
                 $postStudents=RasWorkbookSync::students($db,$file);
                 if($postStudents['report']['new'] || $postStudents['report']['updated'])throw new RuntimeException('Verifikasi data murid gagal; perubahan dibatalkan.');
-                if($post['report']['accounts_created'] || $post['report']['mapping_changes'] || $post['report']['class_changes'] || $post['report']['wali_changes'])throw new RuntimeException('Verifikasi pascaimpor gagal; perubahan dibatalkan.');
+                if($post['report']['accounts_created'] || $post['report']['mapping_changes'] || $post['report']['class_changes'] || $post['report']['wali_changes'] || $post['report']['session_transfers'])throw new RuntimeException('Verifikasi pascaimpor gagal; perubahan dibatalkan.');
                 $result['accounts']=$teachers['accounts'];$result['applied']=true;
                 $db->commit();
             }else $db->rollBack();

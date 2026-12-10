@@ -16,7 +16,7 @@ class RasDataSyncController extends Controller
             if($mode==='apply'){ignore_user_abort(true);if(function_exists('set_time_limit'))@set_time_limit(0);}
             $fingerprint=(string)$this->input('fingerprint','');
             if($mode==='apply' && (!isset($_SESSION['ras_sync_preview']) || !hash_equals($_SESSION['ras_sync_preview'],$fingerprint)))throw new DomainException('Jalankan Periksa dahulu.');
-            $result=RasWorkbookSyncJob::run(Database::getInstance(),$f['tmp_name'],$mode==='apply',$fingerprint);
+            $result=RasWorkbookSyncJob::run(Database::getInstance(),$f['tmp_name'],$mode==='apply',$fingerprint,(int)$_SESSION['user_id'],(string)$this->input('transfer_confirmation','')==='1');
             if($mode==='check')$_SESSION['ras_sync_preview']=$result['fingerprint'];else {unset($_SESSION['ras_sync_preview']);error_log('RAS workbook sync completed by user '.(int)$_SESSION['user_id']);}
         }catch(Throwable $e){$error=$e->getMessage();unset($_SESSION['ras_sync_preview']);error_log('RAS workbook sync stopped by user '.(int)$_SESSION['user_id']);}
         $this->render($result,$error);

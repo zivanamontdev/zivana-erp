@@ -30,7 +30,7 @@ foreach($source['students'] as $row){
   $cl=$db->query('SELECT level_kelas,nama_kelas FROM kelas WHERE id='.(int)$old['kelas_id'])->fetch(PDO::FETCH_ASSOC);
   if(!$cl || $cl['level_kelas']!==$row['level'] || $cl['nama_kelas']!==$row['kelas'])$report['warnings'][]=$d['nama_lengkap'].': kelas berbeda; harus tanpa sesi rapor sebelum dapat diselaraskan.';
   $assigned=$db->query('SELECT guru_id FROM kelas_guru_murid WHERE murid_id='.(int)$old['id'])->fetchColumn();
-  if($assigned && $pic && (int)$assigned!==$pic)$report['warnings'][]=$d['nama_lengkap'].': PIC berbeda; harus tanpa sesi rapor sebelum dapat diselaraskan.';
+  if($assigned && $pic && (int)$assigned!==$pic)$report['warnings'][]=$d['nama_lengkap'].': PIC berbeda; kepemilikan sesi ikut ditransfer melalui sinkronisasi browser.';
  }
  if($pic){
   $name=$db->query('SELECT nama FROM karyawan WHERE id='.$pic)->fetchColumn();
@@ -47,10 +47,10 @@ $quote=fn($v)=>$db->quote((string)$v);
 $base=function($v){$b=RasStudentWorkbook::key(explode(',',$v)[0]);return match($b){'putri nurul afivah m'=>'putri nurul afivah','nur fathirah rahma'=>'nur fathirah rahmah',default=>$b};};
 $names=[];$walis=[];
 foreach($source['students'] as $s){foreach(['wali','pic'] as $key){$b=$base($s[$key]);$names[$b]=$s[$key];if($key==='wali')$walis[$b]=true;}}
-$report=['changes'=>[],'teachers'=>count($names),'accounts_created'=>0,'mapping_changes'=>0,'class_changes'=>0,'wali_changes'=>0,'students'=>count($source['students'])];
+$report=['changes'=>[],'teachers'=>count($names),'accounts_created'=>0,'mapping_changes'=>0,'class_changes'=>0,'wali_changes'=>0,'session_transfers'=>0,'students'=>count($source['students'])];
 $staff=[];
 foreach($db->query('SELECT k.id,k.nama,u.id AS user_id,u.email,u.is_active AS user_active,k.is_active,j.nama AS jabatan,j.is_active AS job_active FROM karyawan k LEFT JOIN users u ON u.karyawan_id=k.id JOIN jabatan j ON j.id=k.jabatan_id') as $r){$b=$base($r['nama']);if(isset($names[$b])){if(isset($staff[$b]))throw new RuntimeException('Ambiguous teacher identity: '.$names[$b]);$staff[$b]=$r;}}
-$sql=[];$accounts=[];$audit=[];$seenClasses=[];
+$sql=[];$accounts=[];$audit=[];$seenClasses=[];$transfers=[];
 foreach($names as $b=>$name){
  $r=$staff[$b]??null;
  if($r && (!(int)$r['is_active'] || !(int)$r['job_active'] || ($r['user_id'] && !(int)$r['user_active']) || !in_array($r['jabatan'],['Guru Kelas','Guru Shadow'],true)))throw new RuntimeException('Guru nonaktif/role tidak sesuai, perlu review: '.$name);
@@ -74,14 +74,23 @@ foreach($source['students'] as $s){
  $classChanged=!(int)$m['id'] || (int)$c[0]!== (int)$m['kelas_id'];
  if($classChanged)$report['class_changes']++;
  $changed=$classChanged || !isset($p['id']) || (int)$m['guru_id']!==(int)$p['id'];
- if($changed){$n=(int)$db->query('SELECT COUNT(*) FROM erapor_sesi WHERE murid_id='.(int)$m['id'])->fetchColumn();if($n)throw new RuntimeException('PIC berubah pada murid yang sudah punya sesi; rekonsiliasi terpisah: '.$d['nama_lengkap']);$report['mapping_changes']++;$report['changes'][]=$d['nama_lengkap'].': PIC → '.$s['pic'].'; kelas → '.$s['level'].' '.$s['kelas'];}
+ $sessions=$db->query('SELECT id,guru_user_id,status,kelas_id FROM erapor_sesi WHERE murid_id='.(int)$m['id'].' ORDER BY id')->fetchAll(PDO::FETCH_ASSOC);
+ if($classChanged && $sessions)throw new RuntimeException('Kelas berubah pada murid bersesi; rekonsiliasi kelas tetap terpisah: '.$d['nama_lengkap']);
+ foreach($sessions as $session){
+  if((int)$session['kelas_id']!==(int)$m['kelas_id'])throw new RuntimeException('Sesi historis memiliki kelas berbeda; perlu audit akses: '.$d['nama_lengkap']);
+  if(!isset($p['user_id']) || (int)$session['guru_user_id']!==(int)$p['user_id']){
+   $transfers[]=['id'=>(int)$session['id'],'from'=>(int)$session['guru_user_id'],'identity'=>$p['identity'],'status'=>$session['status']];
+   $report['session_transfers']++;$report['changes'][]=$d['nama_lengkap'].': transfer PIC sesi #'.$session['id'].' ('.$session['status'].') → '.$s['pic'];
+  }
+ }
+ if($changed){$report['mapping_changes']++;$report['changes'][]=$d['nama_lengkap'].': PIC → '.$s['pic'].'; kelas → '.$s['level'].' '.$s['kelas'];}
  $kid='(SELECT id FROM karyawan WHERE '.$p['identity'].')';
  $mid='(SELECT id FROM (SELECT DISTINCT id FROM murid WHERE LOWER(TRIM(nama_lengkap))=LOWER('.$quote($d['nama_lengkap']).')) AS source_student)';
  $cid='(SELECT id FROM kelas WHERE '.$classWhere.')';
  // Do not move ownership of an existing report. SQL skips conflicts; verify postflight before reopening access.
  $sql[]='UPDATE murid SET kelas_id='.$cid.' WHERE id='.$mid.' AND kelas_id<>'.$cid.' AND NOT EXISTS(SELECT 1 FROM erapor_sesi WHERE murid_id='.$mid.');';
  $sql[]='INSERT INTO kelas_guru_murid(kelas_id,guru_id,murid_id) SELECT '.$cid.','.$kid.',m.id FROM murid m WHERE m.id='.$mid.' AND m.kelas_id='.$cid.' AND NOT EXISTS(SELECT 1 FROM kelas_guru_murid a WHERE a.murid_id=m.id);';
- $sql[]='UPDATE kelas_guru_murid SET guru_id='.$kid.',kelas_id='.$cid.' WHERE murid_id='.$mid.' AND (kelas_id<>'.$cid.' OR guru_id<>'.$kid.') AND NOT EXISTS(SELECT 1 FROM erapor_sesi WHERE murid_id='.$mid.');';
+ $sql[]='UPDATE kelas_guru_murid SET guru_id='.$kid.',kelas_id='.$cid.' WHERE murid_id='.$mid.' AND (kelas_id<>'.$cid.' OR guru_id<>'.$kid.');';
  $wu='(SELECT u.id FROM users u JOIN karyawan k ON k.id=u.karyawan_id WHERE '.str_replace('nama,','k.nama,',$w['identity']).' AND u.is_active=1 AND k.is_active=1)';
  $audit[]='SELECT '.$quote($d['nama_lengkap']).' AS murid,'.$quote($s['pic']).' AS pic_excel,(SELECT k.nama FROM kelas_guru_murid a JOIN karyawan k ON k.id=a.guru_id WHERE a.murid_id='.$mid.') AS pic_sekarang,'.$quote($s['level'].' '.$s['kelas']).' AS kelas_excel,(SELECT CONCAT(k.level_kelas,\' \',k.nama_kelas) FROM murid m JOIN kelas k ON k.id=m.kelas_id WHERE m.id='.$mid.') AS kelas_sekarang,(SELECT COUNT(*) FROM erapor_sesi WHERE murid_id='.$mid.') AS jumlah_sesi';
  $current=WaliKelas::forKelas($db,(int)$c[0]);if(!isset($seenClasses[$classWhere]) && (!$current || !isset($w['user_id']) || (int)$current['user_id']!==(int)$w['user_id'])){$report['wali_changes']++;$report['changes'][]='Wali '.$s['level'].' '.$s['kelas'].' → '.$s['wali'];}
@@ -89,6 +98,6 @@ foreach($source['students'] as $s){
  $sql[]='INSERT INTO erapor_wali_kelas(kelas_id,user_id,ditetapkan_oleh) VALUES('.$cid.','.$wu.',NULL) ON DUPLICATE KEY UPDATE user_id=VALUES(user_id);';
 }
 
-return ["sql"=>$sql,"report"=>$report,"accounts"=>$accounts,"audit"=>$audit];
+return ["sql"=>$sql,"report"=>$report,"accounts"=>$accounts,"audit"=>$audit,"transfers"=>$transfers];
  }
 }

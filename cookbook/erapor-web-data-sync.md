@@ -33,8 +33,8 @@ RAS_DATA_SYNC_TOKEN=<token acak tersendiri minimal 32 karakter>
 ```
 1. Tetap login Superadmin. Buka `/sistem/sinkronisasi-ras`.
 2. Masukkan token dan unggah `Data Piloting E-Rapor Zivana.xlsx`. Klik **Periksa**. Ini read-only: tidak membuat akun atau menyimpan data.
-3. Tinjau jumlah murid/guru, rincian perubahan, dan peringatan. Versi workbook ini diharapkan 123 murid, 23 guru; jangan mengharapkan jumlah akun baru sama dengan lokal. Identitas guru ambigu, role salah/nonaktif, email bertabrakan, atau perubahan PIC/kelas pada murid bersesi akan memblokir proses. Jangan memperbaiki konflik dengan menghapus sesi rapor.
-4. Pilih ulang **file yang sama**, masukkan ulang token, ketik `SINKRONKAN DATA`, lalu klik **Jalankan Sinkronisasi** sekali. Bila file/database berubah sejak Periksa, harus Periksa ulang.
+3. Tinjau jumlah murid/guru, rincian perubahan, dan peringatan. Versi workbook ini diharapkan 123 murid, 23 guru; jangan mengharapkan jumlah akun baru sama dengan lokal. Identitas guru ambigu, role salah/nonaktif, email bertabrakan, atau perubahan kelas pada murid bersesi akan memblokir proses. Perubahan PIC kini menampilkan daftar serta jumlah sesi lama yang akan ditransfer; jangan menghapus sesi rapor.
+4. Pilih ulang **file yang sama**, masukkan ulang token, ketik `SINKRONKAN DATA`. Jika ada transfer PIC sesi lama, tinjau daftarnya lalu centang persetujuan transfer. Klik **Jalankan Sinkronisasi** sekali. Bila file/database berubah sejak Periksa, harus Periksa ulang.
 5. Semua perubahan master/akun/mapping dalam satu transaksi. Akun lama tidak direset. Akun baru memakai password acak; nama/email/password awal ditampilkan **hanya pada hasil sukses**. Simpan saat itu di credentials privat dan bagikan aman kepada pemilik akun. Halaman GET berikutnya tidak menampilkan ulang password; gunakan reset admin bila hasil hilang.
 6. Jika gagal, transaksi di-rollback. Simpan pesan; jangan menebak atau mengimpor SQL sebagian. File Excel hanya dibaca dari temporary upload PHP, tidak disalin ke public/server permanen.
 7. Lakukan Periksa ulang: idealnya 0 perubahan (peringatan data bermasalah boleh tetap ada). Verifikasi PIC/wali, login beberapa guru termasuk Shadow, dan pastikan akses murid guru lain ditolak.
@@ -47,8 +47,10 @@ RAS_DATA_SYNC_TOKEN=<token acak tersendiri minimal 32 karakter>
 
 ## Cakupan/perhatian
 - Tidak menghapus murid, tidak mengubah nilai, persetujuan, profil/gambar TTD, atau PDF terbit.
-- Nama dicocokkan secara konservatif; dua alias nama guru yang sudah dikenal dinormalisasi. Guru baru yang merupakan wali mendapat Guru Kelas; PIC non-wali baru mendapat Guru Shadow. Identitas ambigu atau nonaktif memerlukan review, bukan diaktifkan paksa.
+- Nama dicocokkan secara konservatif; dua alias nama guru yang sudah dikenal dinormalisasi. Guru baru yang merupakan wali mendapat Guru Kelas; PIC non-wali baru mendapat Guru Shadow. Identitas ambigu atau nonaktif memerlukan review, bukan diaktifkan paksa. Sesi dengan kelas historis berbeda memerlukan audit akses kelas tersendiri; transfer PIC tidak mengubah kelas historis.
 - Field kosong Excel tidak menghapus nilai lama. NISN bukan 10 digit dan dua kolom ambigu di enam baris Flamboyan dilewati, tampil sebagai peringatan.
+- Transfer PIC mencakup kepemilikan sesi eRapor lama pada semua status (BELUM_DIISI, TELAH_DIISI, MENUNGGU_TTD, SELESAI), bukan hanya pivot penugasan. Master mapping, pemilik sesi, dan audit dipindahkan dalam transaksi yang sama setelah konfirmasi Superadmin. Guru lama kehilangan akses PIC; guru baru mendapat akses sesuai status/periode yang tetap berlaku. Tidak membuka kembali rapor final atau memperpanjang periode.
+- Log baru `TRANSFER_PIC:<user_lama>:<user_baru>` menyimpan pelaku Superadmin di `erapor_sesi_log`, dengan status lama/baru tetap sama. Riwayat pengisi, snapshot penerimaan/TTD/persetujuan, paket rubrik dan artefak PDF tidak ditulis ulang. Butuh tabel log yang sudah ada, bukan migrasi baru. Ekspor SQL CLI tidak diizinkan jika transfer sesi diperlukan; gunakan halaman browser agar audit dan kepemilikan selalu atomik.
 - Perubahan status kondisi master tidak mengonversi paket/snapshot sesi lama. RAS Pucuk baru berlaku saat membuat sesi baru; draf Pucuk lama tetap memerlukan rekonsiliasi terpisah.
 - Tidak ada migrasi tabel baru untuk halaman sinkronisasi; memerlukan skema master murid opsional dan tabel wali kelas yang sudah dipakai production.
 - Halaman hanya untuk Superadmin aktif dengan token ENV 32+ karakter, CSRF, konfirmasi eksplisit, fingerprint pratinjau, advisory lock serta transaksi. Respons no-store/noindex. Tidak menjalankan SQL unggahan atau mengambil TTD/link remote.
@@ -57,4 +59,5 @@ RAS_DATA_SYNC_TOKEN=<token acak tersendiri minimal 32 karakter>
 - Browser: token salah ditolak, CSRF ditolak, Guru mendapat 404, Periksa lalu apply sukses; password akun lama tidak ditampilkan.
 - Fingerprint usang ditolak; password lama tetap identik.
 - Database klon sementara: murid/akun hilang terdeteksi; akun baru/password acak valid; kegagalan tulis buatan me-rollback seluruh impor; menjalankan ulang idempoten. Klon dihapus setelah uji.
+- Transfer PIC diuji pada empat status: akses guru baru berhasil, guru lama ditolak; nilai, snapshot penerimaan dan bytes/hash artefak PDF tetap identik. Kegagalan tulis membatalkan perubahan mapping sekaligus sesi; log transfer tercatat dan pengulangan idempoten.
 - Desktop/mobile halaman diperiksa. Tidak ada perubahan production dalam pengujian ini.
