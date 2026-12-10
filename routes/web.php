@@ -119,6 +119,8 @@ $router->post('/sistem/diagnosis-pdf/unduh', [EraporPdfDiagnosticController::cla
 $router->get('/sistem/migrasi-erapor', [EraporMigrationController::class, 'index']);
 $router->post('/sistem/migrasi-erapor', [EraporMigrationController::class, 'run']);
 // Kosongkan data operasional + seed uji coba. 404 kecuali DATA_RESET_TOKEN diisi di .env.
+$router->get('/sistem/sinkronisasi-ras', [RasDataSyncController::class, 'index']);
+$router->post('/sistem/sinkronisasi-ras', [RasDataSyncController::class, 'run']);
 $router->get('/sistem/reset-data', [DataResetController::class, 'index']);
 $router->post('/sistem/reset-data', [DataResetController::class, 'run']);
 

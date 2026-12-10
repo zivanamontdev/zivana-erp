@@ -1,5 +1,7 @@
 # Pembaruan master murid dari Excel (lokal dulu)
 
+> **Alur production terbaru: [Sinkronisasi lewat browser](erapor-web-data-sync.md).** Gunakan `/sistem/migrasi-erapor` untuk rubrik dan `/sistem/sinkronisasi-ras` untuk unggah Excel. Instruksi CLI/SQL di bawah adalah alat pengembang/catatan lama, bukan alur yang perlu dijalankan di Hostinger. Ekspor credentials CLI terbaru hanya memuat usulan akun yang belum ada pada database target.
+
 Sumber privat: `Data Piloting E-Rapor Zivana.xlsx`, SHA256 `d26d776e57a4676e5c3abd3b2eed2af20bffd9fd1f2a19c81edf7e9dc2773596`.
 
 ## Hasil lokal 10 Desember 2026
