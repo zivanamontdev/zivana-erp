@@ -20,7 +20,7 @@ require VIEW_PATH . '/layouts/shell-header.php';
 <?php ob_start(); ?>
 <div class="erapor-migration-result">
     <div class="erapor-migration-result-head">
-        <?= uiText($result['mode'] === 'apply' ? 'Hasil Jalankan Migrasi' : 'Hasil Periksa', 'body-md', ['tag' => 'h2', 'weight' => 'bold', 'tone' => 'heading']) ?>
+        <?= uiText($result['mode'] === 'apply' ? 'Hasil Jalankan Migrasi' : ($result['mode']==='adopt-ras'?'Hasil Rekonsiliasi RAS Lama':'Hasil Periksa'), 'body-md', ['tag' => 'h2', 'weight' => 'bold', 'tone' => 'heading']) ?>
         <?= $result['ok'] ? uiBadge('Berhasil', 'positif') : uiBadge('Berhenti', 'destruktif') ?>
     </div>
     <pre class="erapor-migration-log" data-migration-log><?php foreach ($result['lines'] as $line) echo '[eRapor] ', e($line), "\n"; ?></pre>
@@ -41,6 +41,14 @@ require VIEW_PATH . '/layouts/shell-header.php';
         <?= uiButton('Jalankan Migrasi', 'primary', ['type' => 'submit', 'marginVertical' => 0, 'attributes' => ['name' => 'mode', 'value' => 'apply', 'data-migration-apply' => true]]) ?>
     </div>
     <p class="text-caption-md">Jalankan Migrasi bisa memakan waktu beberapa menit. Jangan klik dua kali atau memuat ulang halaman sampai hasil tampil.</p>
+<details style="margin-top:24px">
+<summary>Rekonsiliasi RAS lama — khusus pesan Untracked erapor_ras_narasi</summary>
+<p>Tabel RAS mungkin pernah dipasang manual. Periksa struktur dahulu. Proses ini hanya mencatat migrasi lama setelah pemeriksaan ketat; tidak membuat ulang atau menghapus tabel/narasi. Backup database dahulu.</p>
+<?= uiButton('Periksa RAS Lama','outline',['type'=>'submit','attributes'=>['name'=>'mode','value'=>'check-ras']]) ?>
+<?= uiField('confirmation','Konfirmasi rekonsiliasi',['variant'=>'form','placeholder'=>'DAFTARKAN MIGRASI RAS']) ?>
+<?= uiButton('Daftarkan Migrasi RAS Lama','primary',['type'=>'submit','attributes'=>['name'=>'mode','value'=>'adopt-ras']]) ?>
+<p>Hanya lanjutkan pendaftaran jika Periksa RAS Lama berhasil. Setelah itu gunakan Periksa dan Jalankan Migrasi biasa.</p>
+</details>
 </form>
 <?php echo uiCard(ob_get_clean(), 'outlined', ['tag' => 'section', 'class' => 'erapor-signer-editor']); ?>
 

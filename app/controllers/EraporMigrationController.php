@@ -18,7 +18,7 @@ class EraporMigrationController extends Controller
     {
         $this->guard();
         $mode = (string) $this->input('mode', '');
-        if (!in_array($mode, ['check', 'apply'], true)) {
+        if (!in_array($mode, ['check', 'apply', 'check-ras', 'adopt-ras'], true)) {
             $this->render(['mode' => $mode, 'ok' => false, 'lines' => ['Mode tidak dikenal.']]);
             return;
         }
@@ -37,6 +37,16 @@ class EraporMigrationController extends Controller
         $ok = false;
         try {
             $db = Database::getInstance();
+            if (in_array($mode, ['check-ras','adopt-ras'], true)) {
+                if ($mode==='adopt-ras' && (string)$this->input('confirmation','')!=='DAFTARKAN MIGRASI RAS') throw new DomainException('Ketik DAFTARKAN MIGRASI RAS untuk konfirmasi.');
+                $legacy=$mode==='check-ras'
+                    ? EraporRasMigrationAdoption::inspect($db,ROOT_PATH)
+                    : EraporRasMigrationAdoption::adopt($db,ROOT_PATH,(int)$_SESSION['user_id']);
+                $lines[]='Struktur, primary key, foreign key dan integritas referensi RAS sesuai; jumlah narasi='.$legacy['rows'];
+                $lines[]=$mode==='check-ras'?'Pemeriksaan RAS lama selesai; tidak ada perubahan.':'Migrasi RAS lama dicatat di ledger; tabel/isian/nilai/approval/PDF tidak diubah. Jalankan Periksa biasa, lalu Jalankan Migrasi.';
+                $this->render(['mode'=>$mode,'ok'=>true,'lines'=>$lines]);
+                return;
+            }
             $status = EraporPilotInstaller::preflight($db, ROOT_PATH);
             $lines[] = 'Preflight passed; database server: ' . $status['server'];
             $lines[] = $status['migration_count'] . '/' . $status['migration_total'] . ' migrations complete; rubric seeds='

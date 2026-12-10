@@ -8,6 +8,16 @@
 3. Edit `.env` ERP melalui File Manager (bukan `.env` domain/aplikasi lain). Pertahankan kredensial database production.
 
 ## A. Migrasi/seed rubrik, termasuk Pucuk
+
+**Jika Periksa berhenti dengan `Untracked migration target already exists: erapor_ras_narasi`:** tabel RAS sudah ada tetapi ledger migrasinya belum tercatat. Jangan menghapus tabel/ledger, menjalankan CREATE ulang, atau melewati preflight.
+
+Setelah deploy kode perbaikan, tetap di `/sistem/migrasi-erapor` dengan API false dan token migrasi aktif:
+1. Buka bagian **Rekonsiliasi RAS lama**.
+2. Masukkan token, klik **Periksa RAS Lama**. Tidak ada perubahan; pemeriksaan mencakup kolom/default, engine/collation, primary key, foreign key dan referensi narasi. Pemeriksaan biasa harus menunjukkan tepat benturan RAS ini, bukan masalah ledger lain.
+3. Hanya bila pemeriksaan berhasil dan backup tersedia: masukkan token lagi, ketik `DAFTARKAN MIGRASI RAS`, klik **Daftarkan Migrasi RAS Lama**.
+4. Ini hanya menambah entri ledger `20261023_erapor_ras` dengan checksum file resmi. Tidak menjalankan DDL atau mengubah narasi/nilai/approval/PDF. Kegagalan pemeriksaan tetap memblokir; kirim hasilnya untuk audit manual.
+5. Kembali ke **Periksa** biasa, lalu **Jalankan Migrasi** untuk seed Pucuk. Pendaftaran ulang ditolak karena tidak diperlukan.
+
 ```
 ERAPOR_API_ENABLED=false
 ERAPOR_MIGRATION_TOKEN=<token acak tersendiri minimal 32 karakter>
