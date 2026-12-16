@@ -50,6 +50,7 @@ final class EraporConfirmReception
             $flows=$db->query('SELECT * FROM erapor_alur_penyetuju ORDER BY id FOR UPDATE')->fetchAll(PDO::FETCH_ASSOC);
             $scopes=$db->query('SELECT * FROM erapor_alur_dokumen ORDER BY penyetuju_id,rubrik_id FOR UPDATE')->fetchAll(PDO::FETCH_ASSOC);
             if (array_key_exists('ppi_disertakan',$session) && !$session['ppi_disertakan']) $documents=array_values(array_filter($documents,static fn($d)=>$d['jenis_dokumen']!=='PPI'));
+            $documents=EraporOptionalApprovalScope::filter($db,$session,$documents);
             $plan=EraporApprovalPlan::build($documents,$flows,$scopes);
             $profile=self::one($db,'SELECT * FROM erapor_profil_penandatangan WHERE user_id=? FOR UPDATE',[$actorId]);
             $signer=EraporSignerSnapshot::build($teacher['nama'],$profile ?: null);
@@ -62,6 +63,7 @@ final class EraporConfirmReception
                 $id=(int)$db->lastInsertId();
                 foreach ($row['dokumen_ids'] as $docId) $link->execute([$id,$sessionId,$docId]);
             }
+            $db->prepare('INSERT INTO erapor_sesi_log(sesi_id,aktor_id,aksi,status_lama,status_baru) VALUES(?,?,?,?,?)')->execute([$sessionId,$actorId,EraporOptionalApprovalScope::EVENT,$session['status'],'MENUNGGU_TTD']);
             $next=EraporSessionPolicy::confirmReception($session['status'],true);
             $db->prepare('UPDATE erapor_sesi SET status=? WHERE id=?')->execute([$next,$sessionId]);
             $db->prepare("INSERT INTO erapor_sesi_log(sesi_id,aktor_id,aksi,status_lama,status_baru) VALUES(?,?,'KONFIRMASI_PENERIMAAN',?,?)")->execute([$sessionId,$actorId,$session['status'],$next]);

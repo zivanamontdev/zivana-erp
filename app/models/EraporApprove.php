@@ -88,6 +88,7 @@ final class EraporApprove
             }
         }
         if (array_key_exists('ppi_disertakan',$session) && !$session['ppi_disertakan']) $docs=array_values(array_filter($docs,static fn($d)=>$d['jenis_dokumen']!=='PPI'));
+        if(EraporOptionalApprovalScope::marked($db,(int)$session['id']))$docs=EraporOptionalApprovalScope::filter($db,$session,$docs);
         $expected=EraporApprovalPlan::build($docs,$flows,$scopes);
         if (count($expected)!==count($rows)) throw new DomainException('Cakupan persetujuan sesi tidak valid.');
         foreach ($expected as $r) {
