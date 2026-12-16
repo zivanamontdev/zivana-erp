@@ -1,10 +1,13 @@
 <?php
 $sid=(int)$review['session']['id'];$ppi=$review['ppi'];$code=$review['approval_code'];
+$revisionRequestDocs=!empty($review['can_request_revision'])&&uiCan('eRapor','Persetujuan','edit')?[$review['document']]:[];
 $headerActions='<a class="ui-button ui-button--outline" target="_blank" rel="noopener" href="'.BASE_PATH.'/erapor/ppi/'.$sid.'/pdf">Pratinjau PDF PPI</a>';
 if ($review['can_approve']) $headerActions.=' '.uiButton('Setujui PPI','primary',['marginVertical'=>0,'attributes'=>['data-modal-open'=>'ppi-approve']]);
 if ($review['can_publish']) $headerActions.=' '.uiButton('Terbitkan PPI','primary',['marginVertical'=>0,'attributes'=>['data-modal-open'=>'ppi-publish']]);
+if($revisionRequestDocs)$headerActions.=' '.uiButton('Minta Revisi','outline',['attributes'=>['data-modal-open'=>'content-revision-request']]);
 require VIEW_PATH.'/layouts/shell-header.php';
 ?>
+<?php $revision=$review['revision']??null;$revisionHistory=$review['revision_history']??[];$revisionTeacher=false;require VIEW_PATH.'/components/erapor-content-revision.php';$revisionRequestUrl=BASE_PATH.'/erapor/ppi/'.$sid.'/revisi';require VIEW_PATH.'/components/erapor-revision-request.php'; ?>
 <div class="field-row erapor-approval-summary">
 <?= uiDataCard('Murid',$review['student']['nama_lengkap']) ?>
 <?= uiDataCard('Kelas',trim($review['student']['level_kelas'].' '.$review['student']['nama_kelas'])) ?>

@@ -38,17 +38,20 @@ final class EraporTeacherForm
                 ? ($ppi['status']!=='BELUM_DIAJUKAN'?'PPI_TERKUNCI':($today>$period['akhir_periode']?'TENGGAT_BERAKHIR':null))
                 : $reason;
             $canEditPpi=$ppiReason===null;
+            $revision=EraporContentRevision::active($db,$sessionId);
             $docs=self::rows($db,'SELECT d.id,d.rubrik_id,r.kode,r.nama,r.jenis_dokumen,sd.urutan FROM erapor_sesi_dokumen sd JOIN erapor_dokumen d ON d.id=sd.dokumen_id JOIN erapor_rubrik r ON r.id=d.rubrik_id WHERE sd.sesi_id=? ORDER BY sd.urutan',[$sessionId]);
             foreach ($docs as &$doc) {
                 $doc['form']=self::documentForm($db,$session,$doc);
                 $doc['reference']=self::rtsReference($db,$session,$doc);
-                $doc['can_edit']=$doc['jenis_dokumen']==='PPI' ? (bool)$canEditPpi : $reason===null;
+                $doc['can_edit']=$revision ? EraporContentRevision::permits($db,$session,(int)$doc['id'],$actorId) : ($doc['jenis_dokumen']==='PPI' ? (bool)$canEditPpi : $reason===null);
             }
             unset($doc);
+            if($revision){$any=(bool)array_filter($docs,fn($d)=>$d['can_edit']);$reason=$any?null:'REVISI_MENUNGGU_PEMINTA';$canEditPpi=(bool)array_filter($docs,fn($d)=>$d['jenis_dokumen']==='PPI'&&$d['can_edit']);$ppiReason=$canEditPpi?null:'PPI_TERKUNCI';}
             // Posisi rapor dalam alur persetujuan (untuk guru pengisi): tahap, status, dan nama penyetuju yang sudah menyetujui.
             $approvals=self::rows($db,'SELECT a.label,a.kode,a.urutan,a.status,s.nama,s.disetujui_pada FROM erapor_sesi_penyetuju a
                 LEFT JOIN erapor_persetujuan_snapshot s ON s.sesi_penyetuju_id=a.id AND s.sesi_id=a.sesi_id WHERE a.sesi_id=? ORDER BY a.urutan,a.id',[$sessionId]);
             $result=['session'=>['id'=>$sessionId,'status'=>$session['status'],'kondisi'=>$session['kondisi']], 'ppi'=>$ppi,
+                'revision'=>$revision,'revision_history'=>EraporContentRevision::history($db,$sessionId),
                 'student'=>$student,'period'=>$period,'documents'=>$docs,'completion'=>$completion,'approvals'=>$approvals,
                 'capabilities'=>['can_edit'=>$reason===null,'can_edit_ppi'=>(bool)$canEditPpi,'read_only_reason'=>$reason,'ppi_read_only_reason'=>$ppiReason,
                     'can_confirm_filled'=>$session['status']==='BELUM_DIISI' && $completion['complete'],

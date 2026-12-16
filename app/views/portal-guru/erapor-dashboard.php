@@ -30,6 +30,7 @@ require VIEW_PATH.'/layouts/shell-header.php';
 </div>
 
 <div class="dashboard-stack">
+<?php if(!empty($revisionTasks)): ?><section class="erapor-session-notice" style="padding:16px;border:2px solid #e39b25;border-radius:10px"><strong>Revisi rapor — semua periode</strong><ul><?php foreach($revisionTasks as $task): ?><li><a href="<?= BASE_PATH ?>/portal-guru/sesi/<?= (int)$task['sesi_id'] ?>"><?= e($task['nama_lengkap'].' · '.$task['periode'].' · '.($task['status']==='OPEN'?'Perlu Revisi':'Menunggu Pemeriksaan Ulang')) ?></a></li><?php endforeach; ?></ul></section><?php endif; ?>
     <?php ob_start(); ?>
         <?= uiText('Agenda sedang berlangsung','body-sm',['tag'=>'p','weight'=>'bold','class'=>'dashboard-agenda-label']) ?>
         <?php if ($agendaCurrent): ?>

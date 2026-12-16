@@ -45,6 +45,8 @@ require VIEW_PATH . '/layouts/shell-header.php';
                 <td>
                     <?php if ($task['integrity_error']): ?>
                         <?= uiBadge('Perlu diperiksa', 'destruktif') ?>
+                    <?php elseif (empty($done) && !empty($task['revision_status'])): ?>
+                        <?= uiBadge($task['revision_status']==='OPEN'?'Menunggu revisi guru':(!empty($task['revision_mine'])?'Revisi siap ditinjau':'Menunggu peminta revisi'),'peringatan') ?>
                     <?php elseif (!empty($task['ready_to_publish'])): ?>
                         <?= uiBadge('Siap diterbitkan', 'peringatan') ?>
                     <?php elseif (!empty($done)): ?>

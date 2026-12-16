@@ -6,6 +6,13 @@ $approvalId = (int) $approval['id'];
 $modalId = 'modal-setujui-erapor-' . $sessionId . '-' . $approvalId;
 // Kembali ke antrean lewat breadcrumb.
 $headerActions = '';
+$revisionRequestDocs=[];
+if(!empty($review['can_request_revision']) && uiCan('eRapor','Persetujuan','edit')){
+    $allowed=match($approval['kode']){'KOORDINATOR_BING'=>['BING'],'KOORDINATOR_QURAN'=>['AGAMA','UMMI'],'WALI_KELAS','KEPALA_SEKOLAH'=>['RTS','RAS','PPI'],default=>[]};
+    $revisionRequestDocs=array_values(array_filter($review['documents'],fn($d)=>in_array($d['jenis_dokumen'],$allowed,true) && ($d['jenis_dokumen']!=='PPI'||empty($review['session']['ppi_terpisah']))));
+    $revisionRequestDocs=EraporOptionalApprovalScope::filter(Database::getInstance(),$review['session'],$revisionRequestDocs);
+}
+if($revisionRequestDocs)$headerActions.=' '.uiButton('Minta Revisi','outline',['attributes'=>['data-modal-open'=>'content-revision-request']]);
 if (!empty($canPdf)) $headerActions .= '<a class="ui-button ui-button--outline" href="' . BASE_PATH . '/erapor/sesi/' . (int) $sessionId . '/pdf" target="_blank" rel="noopener">Pratinjau PDF</a>';
 if ($canApprove) {
     $headerActions .= ' ' . uiButton('Setujui', 'primary', ['marginVertical' => 0, 'attributes' => ['data-modal-open' => $modalId]]);
@@ -19,6 +26,8 @@ header('X-Robots-Tag: noindex, nofollow');
 require VIEW_PATH . '/layouts/shell-header.php';
 ?>
 
+<?php $revision=$review['revision']??null;$revisionHistory=$review['revision_history']??[];$revisionTeacher=false;require VIEW_PATH.'/components/erapor-content-revision.php'; ?>
+<?php $revisionRequestUrl=BASE_PATH.'/erapor/persetujuan/'.$sessionId.'/'.$approvalId.'/revisi';require VIEW_PATH.'/components/erapor-revision-request.php'; ?>
 <?php if ($notice): ?>
 <p class="erapor-approval-notice" role="status"><?= uiText($notice['message'], 'body-sm', ['tone' => $notice['type'] === 'success' ? 'success' : 'status-inactive']) ?></p>
 <?php endif; ?>
@@ -34,6 +43,9 @@ require VIEW_PATH . '/layouts/shell-header.php';
     <?php if ($review['session']['status'] === 'SELESAI'): ?>
         <?= uiBadge('Terbit', 'positif') ?>
         <?= uiText('Rapor sudah diterbitkan. Guru PIC dapat membagikan tautan unduh kepada orang tua.', 'body-sm') ?>
+    <?php elseif (!empty($review['revision']) && $approval['status']==='MENUNGGU'): ?>
+        <?= uiBadge($review['revision']['status']==='OPEN'?'Menunggu revisi guru':($canApprove?'Revisi siap ditinjau':'Menunggu peminta revisi'),'peringatan') ?>
+        <?= uiText('Revisi tidak mengulang tahap yang sudah selesai. Dokumen di luar permintaan tetap terkunci.', 'body-sm') ?>
     <?php elseif ($review['all_approved']): ?>
         <?= uiBadge('Menunggu diterbitkan', 'peringatan') ?>
         <?= uiText('Semua tahap persetujuan tercatat. Kepala Sekolah dapat menerbitkan rapor.', 'body-sm') ?>
@@ -103,7 +115,8 @@ $chevron = '<span class="ui-disclosure-chevron" aria-hidden="true">' . icon('ico
         <input type="hidden" name="csrf_token" value="<?= e(getCsrfToken()) ?>">
         <?php if (($approval['kode'] ?? '') === 'KEPALA_SEKOLAH' && ($review['session']['kondisi'] ?? '') === 'ABK' && !empty($review['session']['ppi_available']) && empty($review['session']['ppi_terpisah'])): ?>
             <input type="hidden" name="ppi_choice_present" value="1">
-            <?= uiCheckbox('include_ppi', 'Sertakan PPI pada PDF rapor utama', true, ['value'=>'1']) ?>
+            <?php if(!empty($review['revision'])): ?><input type="hidden" name="include_ppi" value="1"><p>Penyertaan PPI tetap selama revisi berlangsung.</p><?php endif; ?>
+            <?= uiCheckbox('include_ppi', 'Sertakan PPI pada PDF rapor utama', true, ['value'=>'1','disabled'=>!empty($review['revision'])]) ?>
             <p class="text-caption-md">Jika tidak disertakan, nilai PPI tetap tersimpan dan PIC harus mengajukannya lagi sebagai PPI terpisah.</p>
         <?php endif; ?>
         <div class="modal-actions">

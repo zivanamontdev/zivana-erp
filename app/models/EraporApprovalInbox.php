@@ -40,6 +40,7 @@ final class EraporApprovalInbox
                         'label'=>$review['approval']['label'],'code'=>$review['approval']['kode'],
                         'student'=>$review['student']['nama_lengkap'],'period'=>$review['period']['nama'].' · '.$review['period']['tahun_label'],
                         'documents'=>array_column($review['documents'],'nama'),'can_approve'=>$review['can_approve'],
+                        'revision_status'=>$review['revision']['status']??null,'revision_mine'=>isset($review['revision']) && $review['revision']['jenis']==='MAIN' && (int)$review['revision']['tahap_id']===(int)$candidate['approval_id'],
                         'waiting_for'=>$review['waiting_for'],'integrity_error'=>false,
                         'approved_at'=>$candidate['disetujui_pada'],'all_approved'=>$review['all_approved'],
                         'ready_to_publish'=>$review['approval']['kode']==='KEPALA_SEKOLAH' && $review['all_approved']

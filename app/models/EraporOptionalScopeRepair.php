@@ -10,6 +10,7 @@ final class EraporOptionalScopeRepair
         $lock=substr('erapor_migration_'.hash('sha256',(string)$db->query('SELECT DATABASE()')->fetchColumn()),0,64);$q=$db->prepare('SELECT GET_LOCK(?,0)');$q->execute([$lock]);if((int)$q->fetchColumn()!==1)throw new RuntimeException('Proses lain sedang berjalan.');
         try{
             $db->beginTransaction();$q=$db->prepare('SELECT * FROM erapor_sesi WHERE id=? FOR UPDATE');$q->execute([$sid]);$s=$q->fetch(PDO::FETCH_ASSOC);
+            EraporContentRevision::assertNoActive($db,$sid);
             if(!$s || $s['status']!=='MENUNGGU_TTD')throw new DomainException('Hanya sesi menunggu persetujuan; bukan rapor terbit.');
             foreach(['erapor_publikasi_pdf','erapor_persetujuan_snapshot'] as $table){$q=$db->prepare('SELECT COUNT(*) FROM '.$table.' WHERE sesi_id=?');$q->execute([$sid]);if((int)$q->fetchColumn())throw new DomainException('Sesi sudah memiliki bukti persetujuan/PDF. Tidak boleh direkonsiliasi otomatis.');}
             $q=$db->prepare('SELECT * FROM erapor_sesi_penyetuju WHERE sesi_id=? ORDER BY urutan,id FOR UPDATE');$q->execute([$sid]);$rows=$q->fetchAll(PDO::FETCH_ASSOC);EraporApprove::assertSnapshotScope($db,$s,$rows);

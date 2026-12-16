@@ -59,6 +59,10 @@ class EraporTeacherApiController extends Controller
             return EraporDraft::save($db,$this->id($id),$actor);
         });
     }
+    public function resubmitRevision(string $id): void
+    {
+        $this->execute('kirim',function($db,$actor)use($id){$this->body([]);return EraporContentRevision::resubmit($db,$this->id($id),$actor);});
+    }
     public function confirmFilled(string $id): void
     {
         $this->execute('kirim',function($db,$actor) use($id) {

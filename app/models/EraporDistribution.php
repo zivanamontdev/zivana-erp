@@ -16,6 +16,7 @@ final class EraporDistribution
         $target = self::one($db, 'SELECT * FROM erapor_sesi_penyetuju WHERE id=? AND sesi_id=?', [$approvalId, $sessionId]);
         if (!$session || !$target || $target['kode'] !== 'KEPALA_SEKOLAH') throw new DomainException('Rapor tidak dapat diterbitkan dari tahap ini.');
         if (!EraporApprovalAccess::actor($db, $target, $session, $actorId)) throw new DomainException('Hanya Kepala Sekolah yang ditugaskan dapat menerbitkan rapor.');
+        EraporContentRevision::assertNoActive($db,$sessionId);
         if ($session['status'] === 'SELESAI') throw new DomainException('Rapor sudah diterbitkan.');
         $approvals = array_map(static fn(array $r): array => ['id' => (int) $r['id'], 'urutan' => (int) $r['urutan'], 'status' => $r['status']] + $r,
             self::all($db, 'SELECT * FROM erapor_sesi_penyetuju WHERE sesi_id=? ORDER BY urutan,id', [$sessionId]));
@@ -39,6 +40,7 @@ final class EraporDistribution
         $db->beginTransaction();
         try {
             $locked = self::one($db, 'SELECT status FROM erapor_sesi WHERE id=? FOR UPDATE', [$sessionId]);
+            EraporContentRevision::assertNoActive($db,$sessionId);
             if (!$locked || $locked['status'] !== 'MENUNGGU_TTD') throw new DomainException('Status rapor berubah; muat ulang halaman.');
             $db->prepare("UPDATE erapor_sesi SET status='SELESAI' WHERE id=? AND status='MENUNGGU_TTD'")->execute([$sessionId]);
             $db->prepare('INSERT INTO erapor_publikasi_distribusi(sesi_id,r2_bucket,r2_key,unduh_token,unduh_url,unduh_kedaluwarsa,diterbitkan_oleh)

@@ -35,7 +35,7 @@ final class EraporAgamaEntry
             if (!$period) throw new DomainException('Periode tidak tersedia.');
             $p=EraporCalendar::normalize($period);
             if ($p['tahun_ajaran_id']!==(int)$session['tahun_ajaran_id'] || $p['semester']!==$session['semester'] || $p['jenis']!==$session['jenis']) throw new DomainException('Identitas periode berubah.');
-            EraporSessionPolicy::assertWritable($session['status'],$p['akhir_periode'],$today);
+            EraporContentRevision::assertWritable($db,$session,$documentId,$actorId,$p['akhir_periode'],$today);
             $doc=self::one($db,"SELECT d.rubrik_id FROM erapor_sesi_dokumen sd JOIN erapor_dokumen d ON d.id=sd.dokumen_id
                 JOIN erapor_rubrik r ON r.id=d.rubrik_id WHERE sd.sesi_id=? AND d.id=? AND r.jenis_dokumen=?
                 AND r.cakupan='TAHUNAN' AND r.jenis_periode IS NULL AND r.status='terkunci'

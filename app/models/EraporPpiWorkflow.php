@@ -22,7 +22,7 @@ final class EraporPpiWorkflow
         return ['included'=>!(bool)$session['ppi_terpisah'],'separate'=>(bool)$session['ppi_terpisah'],
             'status'=>$status,'label'=>self::LABELS[$status],'submitted_at'=>$row['diajukan_pada'] ?? null,'progress'=>$progress,
             'can_submit'=>(bool)$session['ppi_terpisah'] && in_array($session['status'],['MENUNGGU_TTD','SELESAI'],true)
-                && $status==='BELUM_DIAJUKAN' && $progress['complete']];
+                && $status==='BELUM_DIAJUKAN' && $progress['complete'] && !EraporContentRevision::active($db,(int)$session['id'])];
     }
 
     public static function completion(PDO $db,array $s): array
@@ -92,6 +92,7 @@ final class EraporPpiWorkflow
     {
         return self::transaction($db,function() use($db,$sid,$actor) {
             $s=self::session($db,$sid,true); self::owner($db,$s,$actor,true);
+            EraporContentRevision::assertNoActive($db,$sid);
             if (empty($s['ppi_terpisah']) || !in_array($s['status'],['MENUNGGU_TTD','SELESAI'],true)) throw new DomainException('Finalisasi rapor utama tanpa PPI terlebih dahulu.');
             $row=self::one($db,'SELECT * FROM erapor_ppi_pengajuan WHERE sesi_id=? FOR UPDATE',[$sid]);
             if (!$row) throw new DomainException('PPI belum dipisahkan dari paket utama.');
@@ -112,6 +113,7 @@ final class EraporPpiWorkflow
             if (empty($s['ppi_terpisah']) || !in_array($code,['WALI_KELAS','KEPALA_SEKOLAH'],true)) throw new DomainException('Tahap PPI tidak tersedia.');
             $who=self::actor($db,$s,$code,$actor,true);
             if (!$who) throw new DomainException('Akun tidak berwenang pada tahap PPI ini.');
+            if(!EraporContentRevision::decisionAllowed($db,$sid,'PPI',null,$code,$actor))throw new DomainException('Revisi PPI harus dikirim ulang dan diperiksa pemintanya.');
             $row=self::one($db,'SELECT * FROM erapor_ppi_pengajuan WHERE sesi_id=? FOR UPDATE',[$sid]);
             if (!$row) throw new DomainException('PPI belum diajukan.');
             $old=self::one($db,'SELECT * FROM erapor_ppi_persetujuan WHERE sesi_id=? AND kode=?',[$sid,$code]);
@@ -130,6 +132,7 @@ final class EraporPpiWorkflow
             $date=$code==='KEPALA_SEKOLAH'?(new DateTimeImmutable('now',new DateTimeZone('Asia/Makassar')))->format('Y-m-d'):null;
             $db->prepare('UPDATE erapor_ppi_pengajuan SET status=?,tanggal_pengesahan=? WHERE sesi_id=?')->execute([$next,$date,$sid]);
             self::log($db,$sid,$actor,'SETUJUI_'.$code,$expected,$next);
+            EraporContentRevision::closeWithin($db,$sid,'PPI',null,$code,$actor);
             if ($code==='KEPALA_SEKOLAH') {
                 $package=self::package($db,$sid);$rendered=EraporPackagePdfRenderer::renderArtifact($package);
                 $hash=hash('sha256',$rendered['bytes']);
@@ -185,6 +188,7 @@ final class EraporPpiWorkflow
     {
         $s=self::session($db,$sid);
         if (!self::actor($db,$s,'KEPALA_SEKOLAH',$actor)) throw new DomainException('Hanya Kepala Sekolah yang ditugaskan dapat menerbitkan PPI.');
+        EraporContentRevision::assertNoActive($db,$sid);
         $state=self::one($db,'SELECT status FROM erapor_ppi_pengajuan WHERE sesi_id=?',[$sid]);
         if (($state['status']??'')==='TERBIT') return;
         if (($state['status']??'')!=='DISETUJUI' || empty($s['ppi_terpisah'])) throw new DomainException('PPI belum disetujui lengkap.');
@@ -195,6 +199,7 @@ final class EraporPpiWorkflow
             $head=$r2->head($key);if (!$head || $head['size']!==strlen($artifact['bytes'])) throw new RuntimeException('Verifikasi unggahan PPI gagal.');
             self::transaction($db,function() use($db,$sid,$actor,$key) {
                 $session=self::session($db,$sid,true);
+                EraporContentRevision::assertNoActive($db,$sid);
                 if (empty($session['ppi_terpisah']) || !self::actor($db,$session,'KEPALA_SEKOLAH',$actor,true)) throw new DomainException('Penugasan penerbit PPI berubah.');
                 $row=self::one($db,'SELECT status FROM erapor_ppi_pengajuan WHERE sesi_id=? FOR UPDATE',[$sid]);
                 if (!$row || $row['status']!=='DISETUJUI') throw new DomainException('Status PPI berubah; muat ulang.');
@@ -263,8 +268,10 @@ final class EraporPpiWorkflow
             'period'=>self::one($db,'SELECT nama FROM periode_penilaian WHERE id=?',[$s['periode_id']]),
             'document'=>self::document($db,$s),'form'=>EraporTeacherForm::documentForm($db,$s,self::document($db,$s)),
             'approvals'=>self::all($db,'SELECT kode,nama,disetujui_pada FROM erapor_ppi_persetujuan WHERE sesi_id=? ORDER BY id',[$sid]),
-            'approval_code'=>$code,'can_approve'=>$code && self::actor($db,$s,$code,$actor),
-            'can_publish'=>$state['status']==='DISETUJUI' && self::actor($db,$s,'KEPALA_SEKOLAH',$actor)];
+            'revision'=>EraporContentRevision::active($db,$sid),'revision_history'=>EraporContentRevision::history($db,$sid),
+            'can_request_revision'=>$code && self::actor($db,$s,$code,$actor) && EraporContentRevision::decisionAllowed($db,$sid,'PPI',null,$code,$actor) && EraporContentRevision::available($db),
+            'approval_code'=>$code,'can_approve'=>$code && self::actor($db,$s,$code,$actor) && EraporContentRevision::decisionAllowed($db,$sid,'PPI',null,$code,$actor),
+            'can_publish'=>$state['status']==='DISETUJUI' && !EraporContentRevision::active($db,$sid) && self::actor($db,$s,'KEPALA_SEKOLAH',$actor)];
     }
 
     public static function inbox(PDO $db,int $actor,bool $done=false): array
@@ -282,7 +289,9 @@ final class EraporPpiWorkflow
             $isHead=(bool)self::actor($db,$s,'KEPALA_SEKOLAH',$actor);
             if (!$monitor && !$isHead && !self::actor($db,$s,'WALI_KELAS',$actor)) continue;
             if (!$done && $approved && !($s['ppi_status']==='DISETUJUI' && $isHead)) continue;
-            $out[]=['id'=>(int)$s['id'],'student'=>$s['nama_lengkap'],'class'=>$s['nama_kelas'],'status'=>$s['ppi_status'],'label'=>self::LABELS[$s['ppi_status']]];
+            $label=self::LABELS[$s['ppi_status']];$revision=EraporContentRevision::active($db,(int)$s['id']);
+            if(!$done && $revision)$label=$revision['jenis']==='PPI'?($revision['status']==='OPEN'?'Menunggu revisi guru':'Revisi dikirim ulang'):'Menunggu revisi rapor utama';
+            $out[]=['id'=>(int)$s['id'],'student'=>$s['nama_lengkap'],'class'=>$s['nama_kelas'],'status'=>$s['ppi_status'],'label'=>$label];
         }
         return $out;
     }

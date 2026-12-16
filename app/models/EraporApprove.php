@@ -21,6 +21,7 @@ final class EraporApprove
             $target=null;
             foreach ($rows as $row) if ((int)$row['id']===$approvalId) $target=$row;
             if (!$target) throw new DomainException('Persetujuan bukan bagian sesi ini.');
+            if(!EraporContentRevision::decisionAllowed($db,$sessionId,'MAIN',$approvalId,$target['kode'],$actorId))throw new DomainException('Revisi harus dikirim ulang dan diperiksa oleh pemintanya.');
             // Current explicit assignment can be revoked; flow configuration itself is snapshotted.
             $actor=EraporApprovalAccess::actor($db,$target,$session,$actorId,true);
             if (!$actor) throw new DomainException('Akun tidak berwenang sebagai penyetuju ini.');
@@ -49,6 +50,7 @@ final class EraporApprove
                 if (!$evidence) throw new DomainException('Jejak persetujuan sebelumnya tidak lengkap.');
             }
             if ($includePpi!==null) {
+                if(EraporContentRevision::active($db,$sessionId) && $includePpi!==empty($session['ppi_terpisah']))throw new DomainException('Pilihan PPI tidak dapat diubah saat revisi aktif.');
                 if ($target['kode']!=='KEPALA_SEKOLAH') throw new DomainException('Pilihan penerbitan PPI hanya untuk Kepala Sekolah.');
                 if (!$includePpi) EraporPpiWorkflow::detachByHeadWithin($db,$session,$actorId);
                 elseif (!empty($session['ppi_terpisah'])) throw new DomainException('PPI sudah dipisahkan dan harus diajukan sendiri.');
@@ -63,6 +65,7 @@ final class EraporApprove
             foreach ($rows as &$row) if ((int)$row['id']===$approvalId) $row['status']='DISETUJUI';
             unset($row);
             $all=self::allApproved($rows);
+            EraporContentRevision::closeWithin($db,$sessionId,'MAIN',$approvalId,$target['kode'],$actorId);
             $publication=$all?EraporPublication::prepareWithin($db,$sessionId,$actorId):null;
             $db->commit();
             return ['result'=>'approved','status'=>'MENUNGGU_TTD','all_approved'=>$all,'publication'=>$publication];
@@ -88,7 +91,11 @@ final class EraporApprove
             }
         }
         if (array_key_exists('ppi_disertakan',$session) && !$session['ppi_disertakan']) $docs=array_values(array_filter($docs,static fn($d)=>$d['jenis_dokumen']!=='PPI'));
-        if(EraporOptionalApprovalScope::marked($db,(int)$session['id']))$docs=EraporOptionalApprovalScope::filter($db,$session,$docs);
+        if(EraporOptionalApprovalScope::marked($db,(int)$session['id'])){
+            $revision=EraporContentRevision::active($db,(int)$session['id']);$frozen=$revision?array_map('intval',array_column($revision['documents'],'dokumen_id')):[];
+            $selected=array_map('intval',array_column(EraporOptionalApprovalScope::filter($db,$session,$docs),'id'));
+            $docs=array_values(array_filter($docs,fn($d)=>in_array((int)$d['id'],$selected,true)||in_array((int)$d['id'],$frozen,true)));
+        }
         $expected=EraporApprovalPlan::build($docs,$flows,$scopes);
         if (count($expected)!==count($rows)) throw new DomainException('Cakupan persetujuan sesi tidak valid.');
         foreach ($expected as $r) {

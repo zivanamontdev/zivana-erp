@@ -10,6 +10,7 @@ final class EraporPublication
         if ($db->getAttribute(PDO::ATTR_DRIVER_NAME)!=='mysql' || !$db->inTransaction() || min($sessionId,$actorId)<1) {
             throw new RuntimeException('Publication requires the locked approval transaction.');
         }
+        EraporContentRevision::assertNoActive($db,$sessionId);
         $session=self::one($db,'SELECT * FROM erapor_sesi WHERE id=? FOR UPDATE',[$sessionId]);
         if (!$session || $session['status']!=='MENUNGGU_TTD') throw new DomainException('Sesi tidak siap untuk menyiapkan PDF.');
         $approvals=self::all($db,'SELECT * FROM erapor_sesi_penyetuju WHERE sesi_id=? ORDER BY urutan,id FOR UPDATE',[$sessionId]);

@@ -12,9 +12,11 @@ $canEdit = uiCan('Portal Guru', 'Daftar Murid', 'edit') && !empty($form['capabil
 $canSend = uiCan('Portal Guru', 'Daftar Murid', 'kirim');
 $canEditPpi = uiCan('Portal Guru', 'Daftar Murid', 'edit') && ($form['capabilities']['can_edit_ppi'] ?? $canEdit);
 $canSaveDraft = $canEdit || $canEditPpi;
+$editorCanEdit=$canEdit;
 $ppiState = $form['ppi'] ?? null;
 $readonlyMessages = [
     'STATUS_TERKUNCI' => 'Sesi ini sudah terkunci. Nilai dapat dilihat, tetapi tidak dapat diubah.',
+    'REVISI_MENUNGGU_PEMINTA' => 'Revisi telah dikirim ulang. Isian dikunci sampai peminta revisi selesai meninjau.',
     'TENGGAT_BERAKHIR' => 'Tenggat pengisian periode ini telah berakhir. Nilai dapat dilihat, tetapi tidak dapat diubah.',
 ];
 
@@ -36,7 +38,7 @@ $renderSelect = static function (array $document, string $type, string $key, str
             'value' => $value === null ? '' : (string)$value,
             'font' => 'base',
             'hideLabel' => true,
-            'disabled' => !$canEdit,
+            'disabled' => !$canEdit || !($document['can_edit']??true),
             'attributes' => $attributes,
             'optionImages' => $images,
         ]);
@@ -62,7 +64,7 @@ $renderScale = static function (array $document, array $item, array $scales, ?in
     foreach ($scales as $scale) {
         $grade = (int)$scale['nilai'];
         $html .= '<label class="erapor-scale-option" title="' . e($scale['label']) . '">'
-            . '<input type="radio" name="' . e($name) . '" value="' . $grade . '"' . ($value === $grade ? ' checked' : '') . (!$canEdit ? ' disabled' : '') . '>'
+            . '<input type="radio" name="' . e($name) . '" value="' . $grade . '"' . ($value === $grade ? ' checked' : '') . (!$canEdit || !($document['can_edit']??true) ? ' disabled' : '') . '>'
             . $scaleIcon($scale) . '<span class="ui-visually-hidden">' . e($scale['label']) . '</span></label>';
     }
     return $html . '</div>';
@@ -72,7 +74,7 @@ $renderText = static function (array $document, string $type, string $key, strin
         'type' => 'textarea', 'variant' => 'form',
         'id' => 'erapor-field-' . (int)$document['id'] . '-' . substr(hash('sha256', $key), 0, 12),
         'value' => $value ?? '', 'placeholder' => 'Tulis ' . mb_strtolower($label, 'UTF-8'),
-        'disabled' => $disabled || !($type === 'PPI' ? $canEditPpi : $canEdit),
+        'disabled' => $disabled || !($document['can_edit']??true) || !($type === 'PPI' ? $canEditPpi : $canEdit),
         'hideLabel' => $hideLabel,
         'inputAttributes' => [
             'rows' => 3,
@@ -185,6 +187,7 @@ require VIEW_PATH . '/layouts/focus-header.php';
     <?php // Keterangan sesi (tidak menempel): judul, periode, status, dan catatan. ?>
     <section class="pengisian-header-card pengisian-meta-card">
         <h1>Pengisian Rapor</h1>
+<?php $revision=$form['revision']??null;$revisionHistory=$form['revision_history']??[];$revisionTeacher=true;require VIEW_PATH.'/components/erapor-content-revision.php'; ?>
 <?php if (!empty($ppiState['separate'])): ?><p class="erapor-share-hint" data-erapor-ppi-status>PPI terpisah: <?= e($ppiState['label']) ?> · lihat tab Rapor PPI.</p><?php endif; ?>
 <?php if ($session['status'] === 'BELUM_DIISI'): ?>
     <?php // Status draft: diperbarui erapor-session.js setelah Simpan Draft. ?>
@@ -228,6 +231,7 @@ require VIEW_PATH . '/layouts/focus-header.php';
 
     <?php foreach ($form['documents'] as $index => $document): ?>
         <?php
+        $canEdit=$editorCanEdit && ($document['can_edit']??true);
         $type = $document['jenis_dokumen'];
         $rubric = $document['form'];
         $definitions = $rubric['definitions'];
@@ -577,6 +581,7 @@ require VIEW_PATH . '/layouts/focus-header.php';
         'capabilities' => $form['capabilities'],
         'session' => $session,
         'ppi' => $ppiState,
+        'revision' => empty($form['revision'])?null:['status'=>$form['revision']['status'],'documents'=>$form['revision']['documents']],
     ], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?></script>
     <?php // Tombol kembali ke atas (muncul setelah menggulir jauh; posisi diatur portal-guru.css, di atas bar navigasi pada mobile). ?>
     <div class="erapor-scroll-top">

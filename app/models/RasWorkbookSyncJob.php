@@ -23,6 +23,7 @@ final class RasWorkbookSyncJob
             $result=['fingerprint'=>$fingerprint,'students'=>$students['report'],'teachers'=>$teachers['report'],'applied'=>false,'accounts'=>[]];
             if($apply){
                 if($teachers['transfers']){
+                    foreach($teachers['transfers'] as $transfer)EraporContentRevision::assertNoActive($db,(int)$transfer['id']);
                     if(!$allowTransfers)throw new DomainException('Centang persetujuan transfer PIC sesi lama dahulu.');
                     $q=$db->prepare("SELECT COUNT(*) FROM users u JOIN roles r ON r.id=u.role_id WHERE u.id=? AND u.is_active=1 AND r.nama='Superadmin'");$q->execute([$actor]);if(!(int)$q->fetchColumn())throw new DomainException('Transfer PIC sesi memerlukan Superadmin aktif.');
                 }

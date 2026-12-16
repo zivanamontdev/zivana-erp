@@ -37,10 +37,10 @@ final class EraporStructuredEntry
             if ($p['tahun_ajaran_id']!==(int)$session['tahun_ajaran_id'] || $p['semester']!==$session['semester'] || $p['jenis']!==$session['jenis']) throw new DomainException('Identitas periode berubah.');
             $writableStatus=$session['status'];
             if ($type==='PPI' && !empty($session['ppi_terpisah'])) {
-                EraporPpiWorkflow::assertWritable($db,$session);
+                if(!EraporContentRevision::permits($db,$session,$documentId,$actorId))EraporPpiWorkflow::assertWritable($db,$session);
                 $writableStatus='BELUM_DIISI'; // Only this detached document is writable, never the main reports.
             }
-            EraporSessionPolicy::assertWritable($writableStatus,$p['akhir_periode'],$today);
+            EraporContentRevision::assertWritable($db,$session,$documentId,$actorId,$p['akhir_periode'],$today,$writableStatus);
             if ($type==='PPI' && $session['kondisi']!=='ABK') throw new DomainException('PPI hanya tersedia untuk sesi ABK.');
             $doc=self::one($db,"SELECT d.rubrik_id FROM erapor_sesi_dokumen sd JOIN erapor_dokumen d ON d.id=sd.dokumen_id
                 JOIN erapor_rubrik r ON r.id=d.rubrik_id WHERE sd.sesi_id=? AND d.id=? AND r.jenis_dokumen=?

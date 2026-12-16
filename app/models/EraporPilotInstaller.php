@@ -28,6 +28,7 @@ final class EraporPilotInstaller
         '20261018_erapor_ppi_terpisah.sql',
         '20261021_erapor_pdf_revisi.sql',
         '20261023_erapor_ras.sql',
+        '20261024_erapor_content_revision.sql',
     ];
 
     private const SEEDS = [

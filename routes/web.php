@@ -90,6 +90,7 @@ $router->get('/rapor-murid/{id}', [RaporMuridController::class, 'show']);
 // --- eRapor: explicit multi-stage approval (opt-in; never mixed with legacy rapor IDs) ---
 $router->get('/erapor/persetujuan', [EraporApprovalController::class, 'index']);
 $router->get('/erapor/persetujuan/{sessionId}/{approvalId}', [EraporApprovalController::class, 'review']);
+$router->post('/erapor/persetujuan/{sessionId}/{approvalId}/revisi', [EraporContentRevisionController::class, 'main']);
 $router->post('/erapor/persetujuan/{sessionId}/{approvalId}/setujui', [EraporApprovalController::class, 'approve']);
 $router->post('/erapor/persetujuan/{sessionId}/{approvalId}/terbitkan', [EraporApprovalController::class, 'publish']);
 // Link unduh rapor untuk orang tua (publik, bertoken): diteruskan ke URL R2 private bertanda tangan.
@@ -105,6 +106,7 @@ $router->get('/erapor/sesi/{id}/pdf', [EraporPdfController::class, 'show']);
 $router->get('/erapor/ppi', [EraporPpiController::class, 'index']);
 $router->get('/erapor/ppi/{id}', [EraporPpiController::class, 'review']);
 $router->get('/erapor/ppi/{id}/pdf', [EraporPpiController::class, 'pdf']);
+$router->post('/erapor/ppi/{id}/revisi', [EraporContentRevisionController::class, 'ppi']);
 $router->post('/erapor/ppi/{id}/setujui/{stage}', [EraporPpiController::class, 'approve']);
 $router->post('/erapor/ppi/{id}/terbitkan', [EraporPpiController::class, 'publish']);
 $router->post('/portal-guru/sesi/{id}/ppi/bagikan', [EraporPpiController::class, 'share']);
@@ -131,6 +133,7 @@ $router->post('/sistem/reset-data', [DataResetController::class, 'run']);
 $router->get('/api/erapor/sesi/{id}', [EraporTeacherApiController::class, 'show']);
 $router->post('/api/erapor/sesi/{id}/dokumen/{documentId}/simpan', [EraporTeacherApiController::class, 'save']);
 $router->post('/api/erapor/sesi/{id}/konfirmasi-isi', [EraporTeacherApiController::class, 'confirmFilled']);
+$router->post('/api/erapor/sesi/{id}/revisi/kirim', [EraporTeacherApiController::class, 'resubmitRevision']);
 $router->post('/api/erapor/sesi/{id}/draft', [EraporTeacherApiController::class, 'saveDraft']);
 $router->post('/api/erapor/sesi/{id}/ppi-pilihan', [EraporTeacherApiController::class, 'choosePpi']);
 $router->post('/api/erapor/sesi/{id}/ppi/ajukan', [EraporTeacherApiController::class, 'submitPpi']);

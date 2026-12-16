@@ -687,6 +687,22 @@
     }
     document.addEventListener('click', function (event) {
       if (event.target.closest('[data-erapor-draft]')) saveDraft();
+      var revisionButton = event.target.closest('[data-erapor-revision-submit]');
+      if (revisionButton) {
+        (async function () {
+          if (draftBusy || ppiBusy || blocked) return;
+          if (!(await askConfirm('Kirim Ulang Revisi?', 'Perubahan akan dikunci dan dikirim kembali kepada peminta revisi.', 'Kirim Ulang'))) return;
+          revisionButton.disabled = true; draftBusy = true;
+          try {
+            await waitSaving(); dirtyFields().forEach(function (field) { pending.set(field, true); });
+            var attempts = 0;
+            while ((retryBatch || pending.size) && !blocked && attempts++ < 50) { if (!(await flush())) break; await waitSaving(); }
+            if (blocked || pending.size || retryBatch || hasIncompleteTestRows()) throw new Error('Simpan dan lengkapi seluruh perubahan sebelum kirim ulang.');
+            await request(apiUrl + '/revisi/kirim', {}); window.location.reload();
+          } catch (error) { setStatus(error.message || 'Revisi gagal dikirim.', 'error'); revisionButton.disabled = false; }
+          finally { draftBusy = false; }
+        })();
+      }
     });
     // PPI transitions drain the same immutable autosave queue, then freeze controls while the server locks/submits.
     async function changePpi(submit, include) {
@@ -1005,7 +1021,9 @@
       root.querySelectorAll('[data-erapor-document]').forEach(function (card) { updateUmmiReadingCount(card); });
       updateSectionCounts();
       var hashPage = /^#bagian-(\d+)$/.exec(window.location.hash);
-      showPage(hashPage ? Math.min(pages.length, Number(hashPage[1])) - 1 : 0, false);
+      var revisionPage = initial.revision && initial.revision.status === 'OPEN'
+        ? pages.findIndex(function (page) { return initial.revision.documents.some(function (doc) { return Number(doc.dokumen_id) === Number(page.dataset.eraporDocument); }); }) : 0;
+      showPage(hashPage ? Math.min(pages.length, Number(hashPage[1])) - 1 : Math.max(0, revisionPage), false);
     } catch (error) {
       setStatus('Ringkasan sesi tidak dapat dibaca. Muat ulang halaman sebelum mengubah nilai.', 'error');
       blocked = true;

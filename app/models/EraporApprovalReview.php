@@ -46,7 +46,8 @@ final class EraporApprovalReview
         $period['nama']=(string)$periodRow['nama'];
         $period['tahun_label']=(int)$periodRow['tahun_awal'].'/'.(int)$periodRow['tahun_akhir'];
         $completion=EraporCompleteness::inspect($db,$session);
-        if (!$completion['complete']) throw new DomainException('Paket menunggu persetujuan tidak lagi lengkap.');
+        $revision=EraporContentRevision::active($db,$sessionId);
+        if (!$completion['complete'] && (!$revision || $revision['status']!=='OPEN')) throw new DomainException('Paket menunggu persetujuan tidak lagi lengkap.');
 
         $documents=self::all($db,'SELECT d.id,d.rubrik_id,r.kode,r.nama,r.jenis_dokumen,sd.urutan
             FROM erapor_sesi_penyetuju_dokumen p
@@ -62,12 +63,20 @@ final class EraporApprovalReview
         }
         unset($document);
 
+        $revisionHistory=EraporContentRevision::history($db,$sessionId);
+        $visibleRevision=$revision;
+        if(!$monitor && in_array($targetRow['kode'],['KOORDINATOR_BING','KOORDINATOR_QURAN'],true)){
+            $revisionHistory=array_values(array_filter($revisionHistory,fn($r)=>$r['tahap_kode']===$targetRow['kode']));
+            if($visibleRevision && $visibleRevision['tahap_kode']!==$targetRow['kode']){$visibleRevision['catatan']='Revisi pada tahap lain sedang berlangsung.';$visibleRevision['documents']=[];}
+        }
         return [
             'session'=>['id'=>$sessionId,'status'=>$session['status'],'semester'=>$session['semester'],'jenis'=>$session['jenis'],'kondisi'=>$session['kondisi'],'ppi_available'=>array_key_exists('ppi_disertakan',$session),'ppi_terpisah'=>(bool)($session['ppi_terpisah'] ?? false)],
             'student'=>$student,'period'=>$period,'approval'=>$targetRow,'approvals'=>$approvals,
             'documents'=>$documents,'completion'=>$completion,
             'waiting_for'=>$waiting,
-            'can_approve'=>!$monitor && $targetRow['status']==='MENUNGGU' && $waiting===[],
+            'revision'=>$visibleRevision,'revision_history'=>$revisionHistory,
+            'can_request_revision'=>!$monitor && (!$revision || ($revision['status']==='RETURNED' && EraporContentRevision::decisionAllowed($db,$sessionId,'MAIN',$approvalId,$targetRow['kode'],$actorId))) && EraporContentRevision::available($db) && $targetRow['status']==='MENUNGGU' && $waiting===[] && $session['status']==='MENUNGGU_TTD',
+            'can_approve'=>!$monitor && $targetRow['status']==='MENUNGGU' && $waiting===[] && EraporContentRevision::decisionAllowed($db,$sessionId,'MAIN',$approvalId,$targetRow['kode'],$actorId),
             'all_approved'=>count(array_filter($approvals,fn($r)=>$r['status']!=='DISETUJUI'))===0,
         ];
     }

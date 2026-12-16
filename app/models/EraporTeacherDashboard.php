@@ -135,6 +135,8 @@ final class EraporTeacherDashboard
                                 if (!in_array($student['sesi_status'], EraporSessionPolicy::STATES, true)) {
                                     $student['action']='blocked'; $student['reason']='STATUS_TIDAK_VALID';
                                 }
+                                $revision=EraporContentRevision::active($db,(int)$student['sesi_id']);
+                                if($revision){$student['action_label']=$revision['status']==='OPEN'?'Perlu Revisi':'Menunggu Pemeriksaan Ulang';$student['action_tone']='brand';}
                                 $student['ppi_pending_submission'] = $student['action']==='open'
                                     && $student['sesi_kondisi']==='ABK' && !empty($student['ppi_terpisah'])
                                     && in_array($student['sesi_status'],['MENUNGGU_TTD','SELESAI'],true)
@@ -163,8 +165,10 @@ final class EraporTeacherDashboard
                 unset($student);
             }
 
+            $revisionTasks=[];
+            if(EraporContentRevision::available($db))$revisionTasks=self::all($db,"SELECT r.id,r.sesi_id,r.jenis,r.status,m.nama_lengkap,p.nama AS periode FROM erapor_revisi_isian r JOIN erapor_sesi s ON s.id=r.sesi_id JOIN murid m ON m.id=s.murid_id JOIN periode_penilaian p ON p.id=s.periode_id JOIN kelas_guru_murid a ON a.murid_id=m.id AND a.kelas_id=m.kelas_id WHERE r.status IN ('OPEN','RETURNED') AND r.pic_id=? AND s.guru_user_id=? AND s.kelas_id=m.kelas_id AND a.guru_id=? ORDER BY r.dibuat_pada",[$actorId,$actorId,(int)$account['karyawan_id']]);
             $db->commit();
-            return ['periodOptions'=>$periods,'selectedPeriod'=>$selected,'students'=>$students,
+            return ['revisionTasks'=>$revisionTasks,'periodOptions'=>$periods,'selectedPeriod'=>$selected,'students'=>$students,
                 'agendaCurrent'=>$agendaCurrent,'agendaNext'=>$agendaNext,'today'=>$today];
         } catch (Throwable $e) {
             if ($db->inTransaction()) $db->rollBack();
