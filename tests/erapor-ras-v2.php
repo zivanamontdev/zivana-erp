@@ -18,5 +18,5 @@ foreach(['Pucuk','Tunas',''] as $level){try{EraporRasV2Plan::build($old,$new,[],
 foreach([5,-1,'4',false] as $bad){try{EraporRasV2Plan::build($old,$new,[$parent=>$bad],'Ranting');throw new RuntimeException('Invalid value accepted');}catch(DomainException $e){$ok(true,'invalid grade denied');}}
 $codes=[];$labels=[];foreach($new['area'] as $a)foreach($a['sub_area'] as $s)foreach($s['indikator'] as $i){$codes[]=$i['kode'];$labels[]=preg_replace('/\s+/u','',strtolower($i['tujuan']));}
 $ok(count(array_unique($labels))===85,'no normalized duplicate labels');$ok(!array_intersect(array_keys($values),$codes),'global indicator codes do not collide with V1');
-$config=require __DIR__.'/../config/erapor-package.php';$ras=array_values(array_filter($config,static fn($r)=>$r['jenis']==='RAS'))[0];$ok($ras['kode']==='RAS_MONTESSORI_V1' && $ras['kode_level']['Pucuk']==='RAS_PUCUK_V1','no implicit runtime activation or Pucuk change');
+$config=require __DIR__.'/../config/erapor-package.php';$ras=array_values(array_filter($config,static fn($r)=>$r['jenis']==='RAS'))[0];$ok($ras['kode']==='RAS_MONTESSORI_V2' && $ras['kode_level']['Pucuk']==='RAS_PUCUK_V1','new sessions select V2 while Pucuk remains separate');
 echo "PASS: $n RAS V2 preparation/mapping checks.\n";

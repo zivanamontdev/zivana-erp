@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/EraporSessionVersion.php';
 
 /** Independent PPI submission. Original session/document IDs and values are retained; main PDF bytes never change. */
 final class EraporPpiWorkflow
@@ -51,6 +52,8 @@ final class EraporPpiWorkflow
     /** Caller owns the main finalization transaction. Before Finalisasi, both flags follow the PIC choice. */
     public static function choiceWithin(PDO $db,array &$s,int $actor,bool $include): void
     {
+        EraporSessionVersion::assertCurrent($db,(int)$s['id']);
+        if(EraporSessionVersion::rasOnly($db,(int)$s['id']) && (bool)$s['ppi_disertakan']!==$include)throw new DomainException('Penggantian ini hanya RAS; pilihan PPI dipertahankan.');
         if (!$db->inTransaction() || !array_key_exists('ppi_disertakan',$s) || $s['kondisi']!=='ABK'
             || !in_array($s['status'],['BELUM_DIISI','TELAH_DIISI'],true)) throw new DomainException('Pilihan PPI tidak dapat diubah pada status ini.');
         $child=self::one($db,'SELECT status FROM erapor_ppi_pengajuan WHERE sesi_id=? FOR UPDATE',[$s['id']]);
@@ -321,6 +324,7 @@ final class EraporPpiWorkflow
     {
         $s=self::one($db,'SELECT * FROM erapor_sesi WHERE id=?'.($lock?' FOR UPDATE':''),[$sid]);
         if (!$s || $s['kondisi']!=='ABK' || !array_key_exists('ppi_terpisah',$s)) throw new DomainException('PPI terpisah belum tersedia.');
+        if($lock)EraporSessionVersion::assertCurrent($db,$sid);
         if ($db->inTransaction()) EraporSessionFactory::assertPackage($db,$s);
         $p=self::one($db,'SELECT * FROM periode_penilaian WHERE id=?',[$s['periode_id']]);
         if (!$p) throw new DomainException('Periode PPI tidak tersedia.');

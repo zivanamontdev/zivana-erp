@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/EraporSessionVersion.php';
 /** Scoped content-return workflow. Historical approval evidence is never reset or overwritten. */
 final class EraporContentRevision
 {
@@ -19,16 +20,22 @@ final class EraporContentRevision
     }
     public static function permits(PDO $db,array $s,int $did,int $actor): bool
     {
+        if(!EraporSessionVersion::isCurrent($db,(int)$s['id']))return false;
         $r=self::active($db,(int)$s['id']);return $r && $r['status']==='OPEN' && (int)$r['pic_id']===$actor && (int)$s['guru_user_id']===$actor && in_array($did,array_map('intval',array_column($r['documents'],'dokumen_id')),true);
     }
     public static function assertWritable(PDO $db,array $s,int $did,int $actor,string $deadline,string $today,?string $normalStatus=null): void
     {
+        EraporSessionVersion::assertCurrent($db,(int)$s['id']);
         if(self::permits($db,$s,$did,$actor))return;
         if(self::active($db,(int)$s['id']))throw new DomainException('Dokumen terkunci: hanya bagian yang diminta revisi dapat diubah.');
+        $grant=EraporSessionVersion::entryGrant($db,$s,$did);
+        if($grant===true)return;
+        if($grant===false)throw new DomainException('Versi pengganti hanya membuka RAS; dokumen lain dipertahankan.');
         EraporSessionPolicy::assertWritable($normalStatus??$s['status'],$deadline,$today);
     }
     public static function decisionAllowed(PDO $db,int $sid,string $kind,?int $stage,string $code,int $actor): bool
     {
+        if(!EraporSessionVersion::isCurrent($db,$sid))return false;
         $r=self::active($db,$sid);return !$r || ($r['status']==='RETURNED' && $r['jenis']===$kind && (int)($r['tahap_id']??0)===(int)$stage && $r['tahap_kode']===$code && (int)$r['peminta_id']===$actor);
     }
     public static function closeWithin(PDO $db,int $sid,string $kind,?int $stage,string $code,int $actor): void
@@ -87,7 +94,7 @@ final class EraporContentRevision
         });
     }
     private static function hasPdf(PDO $db,int $sid,string $table): bool {$q=$db->prepare('SELECT 1 FROM '.$table.' WHERE sesi_id=?');$q->execute([$sid]);return (bool)$q->fetchColumn();}
-    private static function session(PDO $db,int $sid): array {$q=$db->prepare('SELECT * FROM erapor_sesi WHERE id=? FOR UPDATE');$q->execute([$sid]);$s=$q->fetch(PDO::FETCH_ASSOC);if(!$s)throw new DomainException('Sesi tidak tersedia.');return $s;}
+    private static function session(PDO $db,int $sid): array {EraporSessionVersion::assertCurrent($db,$sid);$q=$db->prepare('SELECT * FROM erapor_sesi WHERE id=? FOR UPDATE');$q->execute([$sid]);$s=$q->fetch(PDO::FETCH_ASSOC);if(!$s)throw new DomainException('Sesi tidak tersedia.');return $s;}
     private static function log(PDO $db,int $rid,int $actor,string $action): void {$db->prepare('INSERT INTO erapor_revisi_log(revisi_id,aktor_id,aksi) VALUES(?,?,?)')->execute([$rid,$actor,$action]);}
     private static function transaction(PDO $db,callable $work): array
     {

@@ -108,13 +108,17 @@ final class EraporPublication
         $student['nama_kelas']=trim(($student['level_kelas'] ?? '').' '.($student['nama_kelas'] ?? ''));
         if ($observe) $observe('capture_history_query');
         $historicalFilter=$historyCutoff===null?'':" AND (s.id=? OR EXISTS(SELECT 1 FROM erapor_publikasi_pdf old_pdf WHERE old_pdf.sesi_id=s.id AND UNIX_TIMESTAMP(old_pdf.dibuat_pada)<=?))";
+        $versionScope='';
+        if(EraporSessionVersion::available($db))$versionScope=$historyCutoff===null
+            ? ' AND (s.id='.(int)$session['id'].' OR (s.periode_id<>'.(int)$session['periode_id'].' AND s.diarsipkan_pada IS NULL))'
+            : ' AND (s.id='.(int)$session['id'].' OR s.diarsipkan_pada IS NULL OR UNIX_TIMESTAMP(s.diarsipkan_pada)>'.(int)$historyCutoff.')';
         $sourceSession=$db->prepare("SELECT s.*,s.semester AS period_semester,s.jenis AS period_type,p.nama AS period_name
             FROM erapor_sesi_dokumen sd JOIN erapor_sesi s ON s.id=sd.sesi_id
             JOIN periode_penilaian p ON p.id=s.periode_id
             WHERE sd.dokumen_id=? AND (s.status='SELESAI' OR s.id=?
                 -- Pilot: sesi yang sudah disetujui penuh tetap MENUNGGU_TTD, tetapi artefaknya sudah terbit.
                 OR EXISTS(SELECT 1 FROM erapor_publikasi_pdf a WHERE a.sesi_id=s.id))
-            $historicalFilter ORDER BY s.tahun_ajaran_id,s.semester,p.tipe");
+            $historicalFilter $versionScope ORDER BY s.tahun_ajaran_id,s.semester,p.tipe,s.id");
         $docs=self::all($db,'SELECT d.id,d.rubrik_id,r.kode,r.nama,r.jenis_dokumen,r.judul_cetak,r.versi,r.status
             FROM erapor_sesi_dokumen sd JOIN erapor_dokumen d ON d.id=sd.dokumen_id
             JOIN erapor_rubrik r ON r.id=d.rubrik_id WHERE sd.sesi_id=? ORDER BY sd.urutan',[$session['id']]);

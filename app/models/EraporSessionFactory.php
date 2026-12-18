@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/EraporSessionVersion.php';
 
 /** Internal creation service only; not exposed to HTTP yet.
  * Actor must come from authenticated server context, never request parameters.
@@ -32,7 +33,7 @@ final class EraporSessionFactory
             if (!$year) throw new DomainException('Tahun ajaran tidak tersedia.');
             EraporCalendar::year($db,(int)$period['tahun_ajaran_id']);
             $normalized=EraporCalendar::normalize($period);
-            $existing=self::one($db,'SELECT * FROM erapor_sesi WHERE murid_id=? AND periode_id=? FOR UPDATE',[$studentId,$periodId]);
+            $existing=self::one($db,'SELECT * FROM erapor_sesi s WHERE murid_id=? AND periode_id=?'.EraporSessionVersion::activeSql($db).' FOR UPDATE',[$studentId,$periodId]);
             if ($existing) {
                 if ((int)$existing['guru_user_id']!==$actorId || (int)$existing['kelas_id']!==(int)$assignment['kelas_id']
                     || (int)$existing['tahun_ajaran_id']!==$normalized['tahun_ajaran_id']

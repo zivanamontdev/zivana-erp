@@ -40,7 +40,10 @@ require VIEW_PATH . '/layouts/shell-header.php';
 </div>
 
 <div class="erapor-approval-state" role="status">
-    <?php if ($review['session']['status'] === 'SELESAI'): ?>
+    <?php if (!empty($review['archived'])): ?>
+        <?= uiBadge('Arsip versi sebelumnya', 'netral') ?>
+        <?= uiText('Nilai, persetujuan dan PDF versi ini tetap tersimpan. Pemeriksaan/penerbitan dilakukan pada sesi pengganti, bukan arsip ini.', 'body-sm') ?>
+    <?php elseif ($review['session']['status'] === 'SELESAI'): ?>
         <?= uiBadge('Terbit', 'positif') ?>
         <?= uiText('Rapor sudah diterbitkan. Guru PIC dapat membagikan tautan unduh kepada orang tua.', 'body-sm') ?>
     <?php elseif (!empty($review['revision']) && $approval['status']==='MENUNGGU'): ?>

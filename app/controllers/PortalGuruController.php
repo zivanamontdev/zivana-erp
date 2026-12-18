@@ -100,6 +100,7 @@ class PortalGuruController extends Controller
         }
         try {
             $form = EraporTeacherForm::read(Database::getInstance(), (int)$id, (int)($_SESSION['user_id'] ?? 0));
+            if(!empty($form['archived']) && !empty($form['session_version']['sesi_id']) && ($_GET['arsip']??'')!=='1')$this->redirect('/portal-guru/sesi/'.(int)$form['session_version']['sesi_id']);
             $this->view('portal-guru.erapor-sesi', [
                 'pageTitle'=>'Pengisian Rapor','form'=>$form,'activeNavItem'=>'portal-dashboard',
                 'hasOfficialPdf'=>EraporPdfAccess::hasOfficial(Database::getInstance(), (int)$id),

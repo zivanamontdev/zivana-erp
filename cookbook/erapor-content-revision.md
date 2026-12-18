@@ -34,7 +34,7 @@ ERAPOR_API_ENABLED=false
 ERAPOR_MIGRATION_TOKEN=<token acak baru minimal 32 karakter>
 ```
 3. Deploy kode terbaru, termasuk file migrasi/seed resmi. Jangan unggah file Excel/credentials/dump privat.
-4. Login Superadmin → `/sistem/migrasi-erapor` → token → **Periksa** → hanya jika lolos, **Jalankan Migrasi**. Target saat rilis ini 25/25 migrasi, 7 rubrik, 4 tahap konfigurasi. Installer menjalankan hanya migrasi yang belum tercatat; seed lama idempoten.
+4. Login Superadmin → `/sistem/migrasi-erapor` → token → **Periksa** → hanya jika lolos, **Jalankan Migrasi**. Target installer terkini 26/26 migrasi, 8 rubrik, 4 tahap konfigurasi (termasuk RAS V2; lihat `erapor-ras-v2.md` untuk penggantian versi/reset RAS saja). Installer menjalankan hanya migrasi yang belum tercatat; seed lama idempoten.
 5. Jika STOP: simpan output, jangan menghapus ledger/tabel atau menjalankan bootstrap/reset. Tidak perlu SQL manual.
 6. Setelah berhasil hapus `ERAPOR_MIGRATION_TOKEN`, kembalikan `ERAPOR_API_ENABLED=true`.
 7. Uji satu sesi belum terbit: Minta Revisi → guru hanya dapat mengedit dokumen yang diminta → Kirim Ulang → peminta menyetujui → lanjut tahap berikutnya. Pastikan bukti tahap sebelumnya tetap ada.

@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/support/mysql-clone.php';
 /** Opt-in full workflow against a disposable LOCAL pilot clone; never production. */
 if(PHP_SAPI!=='cli'||!in_array('--run',$argv,true)){echo "Use --run with local pilot data.\n";exit(1);}
 define('ROOT_PATH',dirname(__DIR__));define('APP_PATH',ROOT_PATH.'/app');define('CONFIG_PATH',ROOT_PATH.'/config');define('BASE_PATH','');putenv('ERAPOR_API_ENABLED=false');
@@ -6,7 +7,7 @@ require CONFIG_PATH.'/config.php';require ROOT_PATH.'/vendor/autoload.php';requi
 if(!in_array(DB_HOST,['localhost','127.0.0.1','::1'],true))throw new RuntimeException('Local only');
 $db=Database::getInstance();$name='zivana_revision_test_'.bin2hex(random_bytes(5));$db->exec("CREATE DATABASE $name");$count=0;$ok=function($v,$msg)use(&$count){if(!$v)throw new RuntimeException($msg);$count++;};$reject=function($fn)use($ok){try{$fn();}catch(DomainException $e){$ok(true,'Rejected');return;}throw new RuntimeException('Unsafe action accepted');};$future=new DateTimeImmutable('2030-01-01');
 try{
- foreach($db->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN) as $t){$db->exec("CREATE TABLE $name.`$t` LIKE `$t`");$db->exec("INSERT INTO $name.`$t` SELECT * FROM `$t`");}$db->exec("USE $name");
+ foreach($db->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN) as $t){$db->exec("CREATE TABLE $name.`$t` LIKE `$t`");eraporCopyCloneRows($db,DB_NAME,$name,$t);}$db->exec("USE $name");
  $sid=1;$s=$db->query("SELECT * FROM erapor_sesi WHERE id=$sid")->fetch(PDO::FETCH_ASSOC);$pic=(int)$s['guru_user_id'];$form=EraporTeacherForm::read($db,$sid,$pic);$docs=array_column($form['documents'],null,'jenis_dokumen');$ras=$docs['RAS'];$a=$docs['AGAMA'];$b=$docs['BING'];$u=$docs['UMMI'];
  $db->exec('INSERT IGNORE INTO erapor_agama_belum_dikenalkan(sesi_id,dokumen_id,rubrik_id,item_id,diisi_oleh) SELECT '.$sid.','.$a['id'].','.$a['rubrik_id'].',i.id,'.$pic.' FROM erapor_agama_item i JOIN erapor_agama_sub su ON su.id=i.sub_id JOIN erapor_agama_lingkup l ON l.id=su.lingkup_id WHERE l.rubrik_id='.$a['rubrik_id']." AND i.semester='".$s['semester']."' AND i.aktif=1");$db->exec('INSERT IGNORE INTO erapor_agama_catatan(sesi_id,dokumen_id,rubrik_id,lingkup_id,isi,diisi_oleh) SELECT '.$sid.','.$a['id'].','.$a['rubrik_id'].",id,'Synthetic PAI',".$pic.' FROM erapor_agama_lingkup WHERE rubrik_id='.$a['rubrik_id'].' AND catatan_wajib=1 ORDER BY urutan LIMIT 1');
  $comment=(int)$b['form']['definitions']['comments'][0]['id'];$key='komentar:'.$comment;

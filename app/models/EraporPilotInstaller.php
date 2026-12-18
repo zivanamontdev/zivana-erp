@@ -29,6 +29,7 @@ final class EraporPilotInstaller
         '20261021_erapor_pdf_revisi.sql',
         '20261023_erapor_ras.sql',
         '20261024_erapor_content_revision.sql',
+        '20261025_erapor_session_versions.sql',
     ];
 
     private const SEEDS = [
@@ -39,6 +40,7 @@ final class EraporPilotInstaller
         'AGAMA' => ['rubrik_agama_seed.json', EraporAgamaSeed::class],
         'RAS' => ['rubrik_ras_seed.json', EraporRasSeed::class],
         'RAS_PUCUK' => ['rubrik_ras_pucuk_seed.json', EraporRasSeed::class],
+        'RAS_V2' => ['rubrik_ras_v2_seed.json', EraporRasSeed::class],
     ];
 
     public static function plan(string $root): array
@@ -88,8 +90,8 @@ final class EraporPilotInstaller
         $approvalStageCount = self::countIfTableExists($db, 'erapor_alur_penyetuju');
         $assignmentCount = self::countIfTableExists($db, 'erapor_penyetuju_user');
         $complete = count($ledger) === count(self::MIGRATIONS)
-            && $rubricCount === 7
-            && $seedHistoryCount === 7
+            && $rubricCount === count(self::SEEDS)
+            && $seedHistoryCount === count(self::SEEDS)
             && $approvalStageCount === 4;
 
         return [

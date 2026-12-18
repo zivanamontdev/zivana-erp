@@ -242,7 +242,7 @@ final class EraporApprovalAssignment
     private static function pendingCounts(PDO $db): array
     {
         $rows=$db->query("SELECT a.penyetuju_id,COUNT(*) AS jumlah FROM erapor_sesi_penyetuju a
-            JOIN erapor_sesi s ON s.id=a.sesi_id WHERE a.status='MENUNGGU' AND s.status='MENUNGGU_TTD'
+            JOIN erapor_sesi s ON s.id=a.sesi_id WHERE a.status='MENUNGGU' AND s.status='MENUNGGU_TTD'".EraporSessionVersion::activeSql($db)."
             GROUP BY a.penyetuju_id")->fetchAll(PDO::FETCH_ASSOC);
         $counts=[]; foreach ($rows as $row) $counts[(int)$row['penyetuju_id']]=(int)$row['jumlah'];
         return $counts;

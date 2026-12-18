@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/support/mysql-clone.php';
 /** php tests/erapor-ppi-workflow-mysql.php --run
  * Local disposable clone only. Real services/Dompdf; in-memory R2 substitute, no network/WhatsApp writes.
  */
@@ -32,7 +33,7 @@ $reject=static function(callable $call,string $label)use($check){try{$call();}ca
 try{
     $db->exec('CREATE DATABASE '.$quote($name).' CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci');$created=true;$db->exec('USE '.$quote($name));$db->exec('SET FOREIGN_KEY_CHECKS=0');
     foreach(array_keys($before) as $t)$db->exec($live->query('SHOW CREATE TABLE '.$quote($t))->fetch(PDO::FETCH_NUM)[1]);
-    foreach(array_keys($before) as $t)$db->exec('INSERT INTO '.$quote($t).' SELECT * FROM '.$quote(DB_NAME).'.'.$quote($t));$db->exec('SET FOREIGN_KEY_CHECKS=1');
+    foreach(array_keys($before) as $t)eraporCopyCloneRows($db,DB_NAME,$name,$t);$db->exec('SET FOREIGN_KEY_CHECKS=1');
     $check($fingerprint($db)===$before,'Clone exactly matches source');
     if(!EraporPpiWorkflow::available($db)){
         $old=$db->query("SELECT * FROM erapor_sesi WHERE kondisi='ABK' AND jenis='TENGAH' ORDER BY id LIMIT 1")->fetch();
@@ -59,6 +60,9 @@ try{
     };
     $session=static fn()=>$db->query('SELECT * FROM erapor_sesi WHERE id='.$sid)->fetch();
     $reset();$form=EraporTeacherForm::read($db,$sid,$pic,$clock);$docs=array_column($form['documents'],null,'jenis_dokumen');$pd=$docs['PPI'];$did=(int)$pd['id'];
+    // The dual-role signature case needs a genuinely used English report, not an empty optional stage.
+    $englishDoc=$docs['BING'];$englishKey='komentar:'.$englishDoc['form']['definitions']['comments'][0]['id'];
+    if(empty($englishDoc['form']['values'][$englishKey]))EraporStructuredEntry::save($db,'BING',$sid,(int)$englishDoc['id'],$pic,[['key'=>$englishKey,'value'=>'Synthetic English fixture','expected'=>$englishDoc['form']['values'][$englishKey]??null]],$clock);
     // Complete missing main entries through real optimistic-concurrency save services.
     foreach($form['completion']['documents'] as $d){if(!in_array($d['jenis'],['RTS','AGAMA'],true))continue;$batch=[];
         foreach($d['missing'] as $m){$key=$m['key'];$batch[]=$d['jenis']==='RTS'?['indikator_id'=>(int)substr($key,6),'nilai'=>0,'expected'=>null]

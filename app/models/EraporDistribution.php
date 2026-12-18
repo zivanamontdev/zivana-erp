@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/EraporSessionVersion.php';
 
 /**
  * Tahap akhir rapor: Kepala Sekolah menerbitkan (PDF resmi diunggah ke R2 private, link unduh dibuat, sesi SELESAI),
@@ -16,6 +17,7 @@ final class EraporDistribution
         $target = self::one($db, 'SELECT * FROM erapor_sesi_penyetuju WHERE id=? AND sesi_id=?', [$approvalId, $sessionId]);
         if (!$session || !$target || $target['kode'] !== 'KEPALA_SEKOLAH') throw new DomainException('Rapor tidak dapat diterbitkan dari tahap ini.');
         if (!EraporApprovalAccess::actor($db, $target, $session, $actorId)) throw new DomainException('Hanya Kepala Sekolah yang ditugaskan dapat menerbitkan rapor.');
+        EraporSessionVersion::assertCurrent($db,$sessionId);
         EraporContentRevision::assertNoActive($db,$sessionId);
         if ($session['status'] === 'SELESAI') throw new DomainException('Rapor sudah diterbitkan.');
         $approvals = array_map(static fn(array $r): array => ['id' => (int) $r['id'], 'urutan' => (int) $r['urutan'], 'status' => $r['status']] + $r,
@@ -40,6 +42,7 @@ final class EraporDistribution
         $db->beginTransaction();
         try {
             $locked = self::one($db, 'SELECT status FROM erapor_sesi WHERE id=? FOR UPDATE', [$sessionId]);
+            EraporSessionVersion::assertCurrent($db,$sessionId);
             EraporContentRevision::assertNoActive($db,$sessionId);
             if (!$locked || $locked['status'] !== 'MENUNGGU_TTD') throw new DomainException('Status rapor berubah; muat ulang halaman.');
             $db->prepare("UPDATE erapor_sesi SET status='SELESAI' WHERE id=? AND status='MENUNGGU_TTD'")->execute([$sessionId]);
@@ -60,6 +63,7 @@ final class EraporDistribution
     /** Data tombol "Bagikan ke Orang Tua" untuk guru pemilik sesi; null bila belum terbit. */
     public static function shareState(PDO $db, int $sessionId): ?array
     {
+        if(!EraporSessionVersion::isCurrent($db,$sessionId))return null;
         $row = self::one($db, "SELECT d.*,m.nama_lengkap,m.nama_ayah,m.telp_ayah,m.nama_ibu,m.telp_ibu,p.nama AS periode
             FROM erapor_publikasi_distribusi d JOIN erapor_sesi s ON s.id=d.sesi_id JOIN murid m ON m.id=s.murid_id
             JOIN periode_penilaian p ON p.id=s.periode_id WHERE d.sesi_id=? AND s.status='SELESAI'", [$sessionId]);
@@ -82,10 +86,13 @@ final class EraporDistribution
         if (!in_array($target, ['AYAH', 'IBU'], true)) throw new DomainException('Penerima tidak valid.');
         $owner = self::one($db, "SELECT 1 FROM erapor_sesi WHERE id=? AND guru_user_id=? AND status='SELESAI'", [$sessionId, $actorId]);
         if (!$owner) throw new DomainException('Rapor tidak dapat dibagikan dari akun ini.');
+        EraporSessionVersion::assertCurrent($db,$sessionId);
         $state = self::shareState($db, $sessionId);
         if (!$state || !isset($state['contacts'][$target])) throw new DomainException('Kontak orang tua belum tersedia.');
         $db->beginTransaction();
         try {
+            self::one($db,'SELECT id FROM erapor_sesi WHERE id=? FOR UPDATE',[$sessionId]);
+            EraporSessionVersion::assertCurrent($db,$sessionId);
             $db->prepare('UPDATE erapor_publikasi_distribusi SET dibagikan_oleh=?,dibagikan_pada=NOW(),dibagikan_ke=? WHERE sesi_id=?')->execute([$actorId, $target, $sessionId]);
             $db->prepare("UPDATE erapor_publikasi_pdf SET status_kirim='TERKIRIM' WHERE sesi_id=?")->execute([$sessionId]);
             $db->prepare("INSERT INTO erapor_sesi_log(sesi_id,aktor_id,aksi,status_lama,status_baru) VALUES(?,?,?,'SELESAI','SELESAI')")

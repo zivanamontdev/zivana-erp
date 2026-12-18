@@ -31,7 +31,7 @@ final class DataResetSeeder
         'erapor_pdf_sumber', 'erapor_pdf_revisi', 'erapor_pdf_aktif', 'erapor_pdf_revisi_log',
         'erapor_penyetuju_user', 'erapor_wali_kelas', 'erapor_penugasan_penyetuju_audit', 'erapor_profil_penandatangan', 'erapor_profil_penandatangan_audit',
         'erapor_publikasi_distribusi', 'erapor_ras_narasi',
-        'erapor_revisi_isian', 'erapor_revisi_dokumen', 'erapor_revisi_log',
+        'erapor_revisi_isian', 'erapor_revisi_dokumen', 'erapor_revisi_log', 'erapor_sesi_pengganti',
     ];
 
     public const EMAIL_DOMAIN = 'sekolahzivanamontessori.sch.id';

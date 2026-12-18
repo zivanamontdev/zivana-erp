@@ -74,8 +74,9 @@ final class EraporApprovalReview
             'student'=>$student,'period'=>$period,'approval'=>$targetRow,'approvals'=>$approvals,
             'documents'=>$documents,'completion'=>$completion,
             'waiting_for'=>$waiting,
+            'archived'=>!EraporSessionVersion::isCurrent($db,$sessionId),
             'revision'=>$visibleRevision,'revision_history'=>$revisionHistory,
-            'can_request_revision'=>!$monitor && (!$revision || ($revision['status']==='RETURNED' && EraporContentRevision::decisionAllowed($db,$sessionId,'MAIN',$approvalId,$targetRow['kode'],$actorId))) && EraporContentRevision::available($db) && $targetRow['status']==='MENUNGGU' && $waiting===[] && $session['status']==='MENUNGGU_TTD',
+            'can_request_revision'=>!$monitor && EraporSessionVersion::isCurrent($db,$sessionId) && (!$revision || ($revision['status']==='RETURNED' && EraporContentRevision::decisionAllowed($db,$sessionId,'MAIN',$approvalId,$targetRow['kode'],$actorId))) && EraporContentRevision::available($db) && $targetRow['status']==='MENUNGGU' && $waiting===[] && $session['status']==='MENUNGGU_TTD',
             'can_approve'=>!$monitor && $targetRow['status']==='MENUNGGU' && $waiting===[] && EraporContentRevision::decisionAllowed($db,$sessionId,'MAIN',$approvalId,$targetRow['kode'],$actorId),
             'all_approved'=>count(array_filter($approvals,fn($r)=>$r['status']!=='DISETUJUI'))===0,
         ];

@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/EraporSessionVersion.php';
 
 /** Read-only new e-rapor dashboard. It never provisions sessions on GET. */
 final class EraporTeacherDashboard
@@ -93,7 +94,7 @@ final class EraporTeacherDashboard
                         (SELECT MAX(l.created_at) FROM erapor_sesi_log l WHERE l.sesi_id=s.id AND l.aksi='DRAFT_DISIMPAN') AS draft_pada
                     FROM kelas_guru_murid a JOIN murid m ON m.id=a.murid_id AND m.kelas_id=a.kelas_id
                     JOIN kelas k ON k.id=a.kelas_id
-                    LEFT JOIN erapor_sesi s ON s.murid_id=m.id AND s.periode_id=?
+                    LEFT JOIN erapor_sesi s ON s.murid_id=m.id AND s.periode_id=?".EraporSessionVersion::activeSql($db)."
                     $ppiJoin
                     WHERE a.guru_id=? ORDER BY m.nama_lengkap,m.id", [$selected['id'],(int)$account['karyawan_id']]);
 

@@ -148,6 +148,15 @@ final class EraporRtsSeed
         }
     }
 
+    /** Read-only integrity guard; safe inside a caller-owned transaction/advisory lock. */
+    public static function assertUnchanged(PDO $db,array $seed): int
+    {
+        $q=$db->prepare('SELECT r.id,h.source_sha256,h.content_sha256 FROM erapor_rubrik r JOIN erapor_seed_history h ON h.rubrik_id=r.id WHERE r.kode=?');$q->execute([$seed['rubrik']['kode']]);$r=$q->fetch(PDO::FETCH_ASSOC);
+        $hash=hash('sha256',json_encode($seed,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE));
+        self::check($r && hash_equals($r['source_sha256'],$hash) && hash_equals($r['content_sha256'],self::fingerprint($db,(int)$r['id'])),'Rubric drift: stop for inspection, never overwrite');
+        return (int)$r['id'];
+    }
+
     private static function insert(PDO $db,string $table,array $row): int
     {
         // Identifiers are internal, never accepted from requests or a seed extension.

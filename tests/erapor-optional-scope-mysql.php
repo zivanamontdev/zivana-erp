@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/support/mysql-clone.php';
 /** Opt-in integration on a disposable LOCAL clone. php tests/erapor-optional-scope-mysql.php --run */
 if(PHP_SAPI!=='cli'||!in_array('--run',$argv,true)){echo "Use --run against local pilot database only.\n";exit(1);}
 define('ROOT_PATH',dirname(__DIR__));define('APP_PATH',ROOT_PATH.'/app');define('CONFIG_PATH',ROOT_PATH.'/config');define('BASE_PATH','');putenv('ERAPOR_API_ENABLED=false');
@@ -7,7 +8,7 @@ spl_autoload_register(function($c){foreach(['core','models','middleware'] as $d)
 if(!in_array(DB_HOST,['localhost','127.0.0.1','::1'],true))throw new RuntimeException('Local only');
 $db=Database::getInstance();$name='zivana_optional_test_'.bin2hex(random_bytes(5));$db->exec("CREATE DATABASE $name");$n=0;$ok=function($v,$label)use(&$n){if(!$v)throw new RuntimeException($label);$n++;};
 try{
- foreach($db->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN) as $t){$db->exec("CREATE TABLE $name.`$t` LIKE `$t`");$db->exec("INSERT INTO $name.`$t` SELECT * FROM `$t`");}
+ foreach($db->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN) as $t){$db->exec("CREATE TABLE $name.`$t` LIKE `$t`");eraporCopyCloneRows($db,DB_NAME,$name,$t);}
  $db->exec("USE $name");$s=$db->query("SELECT * FROM erapor_sesi WHERE id=1 AND kondisi='Regular'")->fetch(PDO::FETCH_ASSOC);if(!$s)throw new RuntimeException('Requires local regular pilot draft #1');$sid=(int)$s['id'];$actor=(int)$s['guru_user_id'];
  $admin=(int)$db->query("SELECT u.id FROM users u JOIN roles r ON r.id=u.role_id WHERE r.nama='Superadmin' AND u.is_active=1 LIMIT 1")->fetchColumn();
  $q=$db->prepare('SELECT d.id,d.rubrik_id,r.jenis_dokumen FROM erapor_sesi_dokumen sd JOIN erapor_dokumen d ON d.id=sd.dokumen_id JOIN erapor_rubrik r ON r.id=d.rubrik_id WHERE sd.sesi_id=? ORDER BY sd.urutan');$q->execute([$sid]);$docs=$q->fetchAll(PDO::FETCH_ASSOC);$byType=array_column($docs,null,'jenis_dokumen');

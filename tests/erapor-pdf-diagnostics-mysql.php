@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/support/mysql-clone.php';
 /** php tests/erapor-pdf-diagnostics-mysql.php --run : isolated clone, no R2/network or source changes. */
 if(PHP_SAPI!=='cli'||!in_array('--run',$argv,true)){echo "Usage: php tests/erapor-pdf-diagnostics-mysql.php --run\n";exit(1);}
 define('ROOT_PATH',dirname(__DIR__));define('CONFIG_PATH',ROOT_PATH.'/config');define('BASE_PATH','');
@@ -15,7 +16,7 @@ $check=static function(bool $ok,string $label)use(&$checks){if(!$ok)throw new Ru
 try{
  $db->exec('CREATE DATABASE '.$q($name).' CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci');$created=true;$db->exec('USE '.$q($name));$db->exec('SET FOREIGN_KEY_CHECKS=0');
  foreach(array_keys($before) as $t)$db->exec($live->query('SHOW CREATE TABLE '.$q($t))->fetch(PDO::FETCH_NUM)[1]);
- foreach(array_keys($before) as $t)$db->exec('INSERT INTO '.$q($t).' SELECT * FROM '.$q(DB_NAME).'.'.$q($t));$db->exec('SET FOREIGN_KEY_CHECKS=1');
+ foreach(array_keys($before) as $t)eraporCopyCloneRows($db,DB_NAME,$name,$t);$db->exec('SET FOREIGN_KEY_CHECKS=1');
  $check($fingerprint($db)===$before,'Clone matches source before diagnosis');
  $admin=(int)$db->query("SELECT u.id FROM users u JOIN roles r ON r.id=u.role_id WHERE r.nama='Superadmin' AND u.is_active=1 LIMIT 1")->fetchColumn();
  $teacher=(int)$db->query("SELECT u.id FROM users u JOIN roles r ON r.id=u.role_id WHERE r.nama<>'Superadmin' AND u.is_active=1 LIMIT 1")->fetchColumn();
@@ -48,7 +49,8 @@ try{
    $check($r['ok']&&$r['pdf']['pages']>0&&in_array('render_layout',$r['steps'],true),'Fresh render traces capture and layout: '.$condition);
    $check(!str_contains(json_encode($r),$s['nama_lengkap']),'No student identity in exported report');
    $r=EraporPdfDiagnostics::run($db,$admin,['mode'=>'readiness','session_id'=>$sid]);
-   $check($r['ok']&&!$r['revision']['ready']&&$r['revision']['code']==='HISTORICAL_SOURCE_NOT_ARCHIVED','Legacy revision fails closed');
+   $hasSource=(int)$db->query('SELECT COUNT(*) FROM erapor_pdf_sumber WHERE sesi_id='.$sid." AND jenis='RAPOR'")->fetchColumn()>0;
+   $check($r['ok']&&($hasSource?($r['revision']['ready']&&$r['revision']['code']==='SOURCE_VERIFIED'):(!$r['revision']['ready']&&in_array($r['revision']['code'],['HISTORICAL_SOURCE_NOT_ARCHIVED','HISTORICAL_MANIFEST_INCOMPLETE'],true))),'Readiness verifies real archived sources; incomplete synthetic legacy sources fail closed: '.json_encode($r['revision']));
    $r=EraporPdfDiagnostics::run($db,$admin,['mode'=>'actor','session_id'=>$sid,'actor_id'=>2147483647]);
    $check(!$r['ok']&&$r['error']['stage']==='actor_access','Missing actor cannot bypass access scope');
   }

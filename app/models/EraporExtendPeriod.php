@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/EraporSessionVersion.php';
 
 /** Internal service; actor from authentication, RBAC/CSRF enforced by future route.
  * Extends the existing period for everyone, never updates session status.
@@ -59,7 +60,7 @@ final class EraporExtendPeriod
     private static function impact(PDO $db,int $periodId): array
     {
         $counts=array_fill_keys(EraporSessionPolicy::STATES,0);
-        $q=$db->prepare('SELECT status,COUNT(*) AS jumlah FROM erapor_sesi WHERE periode_id=? GROUP BY status'); $q->execute([$periodId]);
+        $q=$db->prepare('SELECT status,COUNT(*) AS jumlah FROM erapor_sesi s WHERE periode_id=?'.EraporSessionVersion::activeSql($db).' GROUP BY status'); $q->execute([$periodId]);
         foreach ($q->fetchAll(PDO::FETCH_ASSOC) as $r) $counts[$r['status']]=(int)$r['jumlah'];
         return ['per_status'=>$counts,'dapat_diisi'=>$counts['BELUM_DIISI']+$counts['TELAH_DIISI'],
             'tetap_terkunci'=>$counts['MENUNGGU_TTD']+$counts['SELESAI']];

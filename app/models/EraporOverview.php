@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/EraporSessionVersion.php';
 
 /** Ringkasan hanya-baca seluruh sesi eRapor per periode untuk Superadmin (menu Rapor Murid saat eRapor aktif). */
 final class EraporOverview
@@ -26,11 +27,12 @@ final class EraporOverview
         $ppiAvailable=EraporPpiWorkflow::available($db);
         $ppiColumn=$ppiAvailable?'ppi.status AS ppi_status':'NULL AS ppi_status';
         $ppiJoin=$ppiAvailable?'LEFT JOIN erapor_ppi_pengajuan ppi ON ppi.sesi_id=s.id':'';
-        $sessionQuery = $db->prepare("SELECT s.*,g.nama AS guru_sesi,$ppiColumn,
+        $previousColumn=EraporSessionVersion::available($db)?'(SELECT v.sesi_sebelumnya_id FROM erapor_sesi_pengganti v WHERE v.sesi_id=s.id) AS previous_sesi_id':'NULL AS previous_sesi_id';
+        $sessionQuery = $db->prepare("SELECT s.*,g.nama AS guru_sesi,$ppiColumn,$previousColumn,
                 (SELECT COUNT(*) FROM erapor_sesi_penyetuju p WHERE p.sesi_id=s.id) AS tahap_total,
                 (SELECT COUNT(*) FROM erapor_sesi_penyetuju p WHERE p.sesi_id=s.id AND p.status='DISETUJUI') AS tahap_disetujui,
                 EXISTS(SELECT 1 FROM erapor_publikasi_pdf a WHERE a.sesi_id=s.id) AS terbit
-            FROM erapor_sesi s LEFT JOIN users u ON u.id=s.guru_user_id LEFT JOIN karyawan g ON g.id=u.karyawan_id $ppiJoin WHERE s.periode_id=?");
+            FROM erapor_sesi s LEFT JOIN users u ON u.id=s.guru_user_id LEFT JOIN karyawan g ON g.id=u.karyawan_id $ppiJoin WHERE s.periode_id=?".EraporSessionVersion::activeSql($db));
         $result = [];
         foreach ($periods->fetchAll(PDO::FETCH_ASSOC) as $period) {
             $sessionQuery->execute([$period['id']]);
@@ -42,6 +44,7 @@ final class EraporOverview
                 $row = $student + ['sesi_id' => null, 'status' => 'BELUM_DIBUKA', 'filled' => 0, 'required' => 0, 'tahap' => '—', 'guru_sesi' => null, 'has_official_pdf' => false, 'ppi_pending_submission' => false];
                 if ($session) {
                     $row['sesi_id'] = (int) $session['id'];
+                    $row['previous_sesi_id']=$session['previous_sesi_id']?(int)$session['previous_sesi_id']:null;
                     $row['guru_sesi'] = $session['guru_sesi'];
                     $row['ppi_pending_submission'] = $ppiAvailable && ($session['kondisi'] ?? null)==='ABK' && !empty($session['ppi_terpisah'])
                         && in_array($session['status'],['MENUNGGU_TTD','SELESAI'],true)

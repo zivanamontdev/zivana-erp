@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/EraporSessionVersion.php';
 
 /** Approvals (pending or already approved history) are visible only through current explicit user assignments. */
 final class EraporApprovalInbox
@@ -28,7 +29,7 @@ final class EraporApprovalInbox
                 JOIN erapor_sesi s ON s.id=a.sesi_id JOIN murid m ON m.id=s.murid_id
                 JOIN periode_penilaian p ON p.id=s.periode_id JOIN tahun_ajaran t ON t.id=p.tahun_ajaran_id
                 LEFT JOIN erapor_persetujuan_snapshot ps ON ps.sesi_penyetuju_id=a.id AND ps.sesi_id=a.sesi_id
-                WHERE $statusFilter AND (? OR
+                WHERE $statusFilter".EraporSessionVersion::activeSql($db)." AND (? OR
                     (a.kode<>'WALI_KELAS' AND EXISTS (SELECT 1 FROM erapor_penyetuju_user au WHERE au.penyetuju_id=a.penyetuju_id AND au.user_id=? AND au.aktif=1))
                     OR (a.kode='WALI_KELAS' AND EXISTS (SELECT 1 FROM erapor_wali_kelas w WHERE w.kelas_id=s.kelas_id AND w.user_id=?)))
                 ORDER BY ".($done?'ps.disetujui_pada DESC,':'')."p.awal_periode DESC,m.nama_lengkap,a.urutan,a.id",[$monitor?1:0,$actorId,$actorId]);

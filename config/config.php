@@ -82,6 +82,7 @@ define('DATA_RESET_TOKEN', trim((string) envValue($env, 'DATA_RESET_TOKEN', ''))
 // Temporary non-destructive workbook sync; dedicated token, remove after use.
 define('RAS_DATA_SYNC_TOKEN', trim((string) envValue($env, 'RAS_DATA_SYNC_TOKEN', '')));
 define('ERAPOR_OPTIONAL_SCOPE_TOKEN', trim((string) envValue($env, 'ERAPOR_OPTIONAL_SCOPE_TOKEN', '')));
+define('ERAPOR_RAS_V2_TOKEN', trim((string) envValue($env, 'ERAPOR_RAS_V2_TOKEN', '')));
 // Temporary Superadmin-only PDF diagnostics; empty/removed = 404. Never reuse migration/reset tokens.
 define('ERAPOR_PDF_DIAGNOSTIC_TOKEN', trim((string) envValue($env, 'ERAPOR_PDF_DIAGNOSTIC_TOKEN', '')));
 // Temporary Superadmin-only design-revision UI; never expose its private token in URLs or Git.

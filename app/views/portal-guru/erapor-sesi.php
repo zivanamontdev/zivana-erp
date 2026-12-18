@@ -9,12 +9,13 @@ $required = array_sum(array_column($form['completion']['documents'], 'required')
 $filled = array_sum(array_column($form['completion']['documents'], 'filled'));
 $kelasLabel = trim(($student['level_kelas'] ?? '') . ' ' . ($student['nama_kelas'] ?? ''));
 $canEdit = uiCan('Portal Guru', 'Daftar Murid', 'edit') && !empty($form['capabilities']['can_edit']);
-$canSend = uiCan('Portal Guru', 'Daftar Murid', 'kirim');
+$canSend = empty($form['archived']) && uiCan('Portal Guru', 'Daftar Murid', 'kirim');
 $canEditPpi = uiCan('Portal Guru', 'Daftar Murid', 'edit') && ($form['capabilities']['can_edit_ppi'] ?? $canEdit);
 $canSaveDraft = $canEdit || $canEditPpi;
 $editorCanEdit=$canEdit;
 $ppiState = $form['ppi'] ?? null;
 $readonlyMessages = [
+    'SESI_ARSIP' => 'Ini arsip versi sebelumnya. Isian dan persetujuan tidak dapat diubah; gunakan sesi pengganti.',
     'STATUS_TERKUNCI' => 'Sesi ini sudah terkunci. Nilai dapat dilihat, tetapi tidak dapat diubah.',
     'REVISI_MENUNGGU_PEMINTA' => 'Revisi telah dikirim ulang. Isian dikunci sampai peminta revisi selesai meninjau.',
     'TENGGAT_BERAKHIR' => 'Tenggat pengisian periode ini telah berakhir. Nilai dapat dilihat, tetapi tidak dapat diubah.',
@@ -187,6 +188,7 @@ require VIEW_PATH . '/layouts/focus-header.php';
     <?php // Keterangan sesi (tidak menempel): judul, periode, status, dan catatan. ?>
     <section class="pengisian-header-card pengisian-meta-card">
         <h1>Pengisian Rapor</h1>
+<?php require VIEW_PATH.'/components/erapor-session-version.php'; ?>
 <?php $revision=$form['revision']??null;$revisionHistory=$form['revision_history']??[];$revisionTeacher=true;require VIEW_PATH.'/components/erapor-content-revision.php'; ?>
 <?php if (!empty($ppiState['separate'])): ?><p class="erapor-share-hint" data-erapor-ppi-status>PPI terpisah: <?= e($ppiState['label']) ?> · lihat tab Rapor PPI.</p><?php endif; ?>
 <?php if ($session['status'] === 'BELUM_DIISI'): ?>
@@ -570,7 +572,7 @@ require VIEW_PATH . '/layouts/focus-header.php';
     <?php // Konfirmasi memakai modal aplikasi (sama dengan halaman persetujuan), bukan window.confirm() bawaan browser. ?>
     <?php // Varian konfirmasi standar aplikasi (judul, deskripsi, tombol) dengan jarak antarbagian dari ui-modal--delete. ?>
     <?= uiModal('erapor-confirm-modal', 'Konfirmasi', '<p class="ui-modal-description" data-erapor-confirm-message></p>'
-        . ($ppiState ? '<div data-erapor-ppi-final-choice hidden>' . uiCheckbox('final_include_ppi', 'Sertakan PPI dalam rapor utama', (bool)$ppiState['included'], ['id'=>'final-include-ppi']) . '</div>' : '') . '<div class="modal-actions">'
+        . ($ppiState ? '<div data-erapor-ppi-final-choice hidden>' . uiCheckbox('final_include_ppi', 'Sertakan PPI dalam rapor utama', (bool)$ppiState['included'], ['id'=>'final-include-ppi','disabled'=>!empty($form['ras_only_reentry'])]) . '</div>' : '') . '<div class="modal-actions">'
         . uiButton('Batal', 'outline', ['marginVertical'=>0, 'attributes'=>['data-erapor-confirm-cancel'=>true]])
         . uiButton('Lanjutkan', 'primary', ['marginVertical'=>0, 'attributes'=>['data-erapor-confirm-accept'=>true]])
         . '</div>', ['variant'=>'delete']) ?>

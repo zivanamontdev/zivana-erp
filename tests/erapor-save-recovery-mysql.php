@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/support/mysql-clone.php';
 /** Opt-in targeted integration against a disposable clone of the LOCAL database.
  * php tests/erapor-save-recovery-mysql.php --run
  * No source rows, deadlines, assignments, artifacts, R2 objects, or .env are changed.
@@ -25,7 +26,7 @@ try{
     $db->exec('CREATE DATABASE '.$quote($name).' CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci');$created=true;$db->exec('USE '.$quote($name));
     $db->exec('SET FOREIGN_KEY_CHECKS=0');
     foreach(array_keys($before) as $table){$schema=$live->query('SHOW CREATE TABLE '.$quote($table))->fetch(PDO::FETCH_NUM)[1];$db->exec($schema);}
-    foreach(array_keys($before) as $table)$db->exec('INSERT INTO '.$quote($table).' SELECT * FROM '.$quote(DB_NAME).'.'.$quote($table));
+    foreach(array_keys($before) as $table)eraporCopyCloneRows($db,DB_NAME,$name,$table);
     $db->exec('SET FOREIGN_KEY_CHECKS=1');
     $check($fingerprint($db)===$before,'Disposable clone exactly matches local source');
     $session=$db->query("SELECT * FROM erapor_sesi WHERE status='BELUM_DIISI' ORDER BY id LIMIT 1")->fetch();

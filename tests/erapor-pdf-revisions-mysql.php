@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/support/mysql-clone.php';
 /** php tests/erapor-pdf-revisions-mysql.php --run
  * Local disposable clone only. Lineage fixtures are explicit, NOT claims about recovery of production reports.
  */
@@ -19,8 +20,10 @@ $json=static fn($p)=>json_encode($p,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHE
 try {
  $db->exec('CREATE DATABASE '.$quote($name).' CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci');$created=true;$db->exec('USE '.$quote($name));$db->exec('SET FOREIGN_KEY_CHECKS=0');
  foreach(array_keys($before) as $t)$db->exec($live->query('SHOW CREATE TABLE '.$quote($t))->fetch(PDO::FETCH_NUM)[1]);
- foreach(array_keys($before) as $t)$db->exec('INSERT INTO '.$quote($t).' SELECT * FROM '.$quote(DB_NAME).'.'.$quote($t));$db->exec('SET FOREIGN_KEY_CHECKS=1');
+ foreach(array_keys($before) as $t)eraporCopyCloneRows($db,DB_NAME,$name,$t);$db->exec('SET FOREIGN_KEY_CHECKS=1');
  $check($fingerprint($db)===$before,'Clone initially matches every original table');
+ // Simulate deployment before the PDF-source migration, on this disposable clone only.
+ $pdfTables=['erapor_pdf_revisi_log','erapor_pdf_aktif','erapor_pdf_revisi','erapor_pdf_sumber'];$db->exec('SET FOREIGN_KEY_CHECKS=0');foreach($pdfTables as $t)$db->exec('DROP TABLE IF EXISTS '.$quote($t));$db->exec('SET FOREIGN_KEY_CHECKS=1');$db->prepare('DELETE FROM erapor_migrations WHERE id=?')->execute([EraporPdfRevision::MIGRATION]);
  $admin=(int)$db->query("SELECT u.id FROM users u JOIN roles r ON r.id=u.role_id WHERE u.is_active=1 AND r.nama='Superadmin' LIMIT 1")->fetchColumn();
  $teacher=(int)$db->query("SELECT u.id FROM users u JOIN roles r ON r.id=u.role_id WHERE u.is_active=1 AND r.nama<>'Superadmin' LIMIT 1")->fetchColumn();
  $sid=(int)$db->query("SELECT p.sesi_id FROM erapor_publikasi_pdf p JOIN erapor_sesi s ON s.id=p.sesi_id WHERE s.kondisi='Regular' AND EXISTS(SELECT 1 FROM erapor_sesi_penyetuju a JOIN erapor_persetujuan_snapshot x ON x.sesi_penyetuju_id=a.id WHERE a.sesi_id=p.sesi_id AND a.kode='KEPALA_SEKOLAH') ORDER BY p.sesi_id LIMIT 1")->fetchColumn();
@@ -31,7 +34,7 @@ try {
  $file=ROOT_PATH.'/database/migrations/'.EraporPdfRevision::MIGRATION.'.sql';$plan=EraporMigrationRunner::plan($file);
  $check(count($plan['steps'])===4&&!array_filter($plan['steps'],static fn($s)=>!str_starts_with($s,'CREATE TABLE erapor_pdf_')),'Migration contains only four additive CREATE TABLE statements');
  EraporMigrationRunner::apply($db,$file);$check(EraporMigrationRunner::apply($db,$file)==='already_applied','DDL retry is idempotent');
- $tables=array_values(array_diff(array_keys($before),['erapor_migrations']));$check($fingerprint($db,$tables)===$fingerprint($live,$tables),'Migration preserves every original business table');
+ $tables=array_values(array_diff(array_keys($before),array_merge(['erapor_migrations'],$pdfTables)));$check($fingerprint($db,$tables)===$fingerprint($live,$tables),'Migration preserves every original business table');
  $check(EraporPdfRevision::available($db),'Completed ledger/schema is recognized');
  // Explicit legacy proof fixture, using the real data capture; no original source DB/file is changed.
  $epoch=(int)$db->query('SELECT UNIX_TIMESTAMP(dibuat_pada) FROM erapor_publikasi_pdf WHERE sesi_id='.$sid)->fetchColumn();

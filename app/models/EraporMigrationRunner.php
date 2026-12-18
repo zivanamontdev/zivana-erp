@@ -7,6 +7,9 @@ final class EraporMigrationRunner
 {
     public const WALI_KELAS_CHECK="ALTER TABLE erapor_alur_penyetuju ADD CONSTRAINT erapor_alur_kode_v2 CHECK (kode IN ('KOORDINATOR_QURAN','KOORDINATOR_BING','WALI_KELAS','KEPALA_SEKOLAH'))";
 
+    /** Reviewed atomic index replacement; never a general ALTER/DROP allowlist. */
+    public const SESSION_VERSION_ALTER='ALTER TABLE erapor_sesi ADD COLUMN versi INT NOT NULL DEFAULT 1, ADD COLUMN diarsipkan_pada DATETIME NULL, ADD COLUMN slot_aktif TINYINT GENERATED ALWAYS AS (CASE WHEN diarsipkan_pada IS NULL THEN 1 ELSE NULL END) STORED, DROP INDEX murid_id, ADD UNIQUE KEY erapor_sesi_versi (murid_id,periode_id,versi), ADD UNIQUE KEY erapor_sesi_aktif (murid_id,periode_id,slot_aktif)';
+
     public static function plan(string $file): array
     {
         $sql = file_get_contents($file);
@@ -28,6 +31,8 @@ final class EraporMigrationRunner
             ],true)) {
                 preg_match('/ADD COLUMN (ppi_[a-z_]+)/',$statement,$column);
                 $key='erapor_sesi.'.$column[1];
+            } elseif ($statement===self::SESSION_VERSION_ALTER) {
+                $key='erapor_sesi.versi';
             } elseif ($statement===self::WALI_KELAS_CHECK) {
                 // Reviewed: widen the approval-code CHECK for WALI_KELAS. Target "table#constraint".
                 $key='erapor_alur_penyetuju#erapor_alur_kode_v2';
@@ -84,6 +89,14 @@ final class EraporMigrationRunner
                 } elseif (self::tableExists($db, $target)) {
                     throw new RuntimeException('Untracked table collision: ' . $target);
                 }
+            }
+            if(in_array(self::SESSION_VERSION_ALTER,$plan['steps'],true)){
+                // Verify the exact legacy uniqueness before the reviewed atomic replacement; fail before ledger/DDL.
+                $q=$db->query("SELECT COLUMN_NAME FROM information_schema.statistics WHERE table_schema=DATABASE() AND table_name='erapor_sesi' AND INDEX_NAME='murid_id' AND NON_UNIQUE=0 ORDER BY SEQ_IN_INDEX");
+                if($q->fetchAll(PDO::FETCH_COLUMN)!==['murid_id','periode_id'])throw new RuntimeException('Legacy session uniqueness drift; inspect before version migration.');
+                foreach(['diarsipkan_pada','slot_aktif'] as $c)if(self::columnExists($db,'erapor_sesi',$c))throw new RuntimeException('Untracked version column: '.$c);
+                if((int)$db->query("SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema=DATABASE() AND table_name='erapor_sesi' AND INDEX_NAME IN ('erapor_sesi_versi','erapor_sesi_aktif')")->fetchColumn()>0)throw new RuntimeException('Untracked version index collision.');
+                if(strtolower((string)$db->query("SELECT ENGINE FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='erapor_sesi'")->fetchColumn())!=='innodb')throw new RuntimeException('Session engine must be InnoDB.');
             }
             $db->prepare("INSERT INTO erapor_migrations(id,sha256,status) VALUES(?,?,'applying')")
                 ->execute([$plan['id'], $plan['sha256']]);

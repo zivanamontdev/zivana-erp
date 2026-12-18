@@ -11,6 +11,10 @@ final class EraporDraft
 
     public static function save(PDO $db, int $sessionId, int $actorId): array
     {
+        if($db->getAttribute(PDO::ATTR_DRIVER_NAME)!=='mysql'||$db->inTransaction())throw new RuntimeException('Dedicated MySQL connection required.');
+        $lock=substr('erapor_migration_'.hash('sha256',(string)$db->query('SELECT DATABASE()')->fetchColumn()),0,64);
+        $q=$db->prepare('SELECT GET_LOCK(?,0)');$q->execute([$lock]);if((int)$q->fetchColumn()!==1)throw new RuntimeException('Layanan sibuk.');
+        try {
         $form = EraporTeacherForm::read($db, $sessionId, $actorId);
         if (empty($form['capabilities']['can_edit']) && empty($form['capabilities']['can_edit_ppi'])) throw new DomainException('Sesi tidak dapat diubah.');
         // Bandingkan waktu di MySQL (zona waktu PHP dan MySQL bisa berbeda).
@@ -21,6 +25,7 @@ final class EraporDraft
                 ->execute([$sessionId, $actorId, $form['session']['status'], $form['session']['status']]);
         }
         return ['draft_at' => self::last($db, $sessionId), 'completion' => $form['completion']];
+        } finally { $q=$db->prepare('SELECT RELEASE_LOCK(?)');$q->execute([$lock]); }
     }
 
     /** Waktu draft terakhir (Y-m-d H:i:s) atau null. */

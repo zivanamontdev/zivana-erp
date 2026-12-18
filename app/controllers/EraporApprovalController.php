@@ -48,7 +48,7 @@ final class EraporApprovalController extends Controller
         $canApprove = $canApprove && $review['can_approve'];
         // Terbitkan: Kepala Sekolah, setelah seluruh persetujuan tercatat dan rapor belum terbit.
         $canPublish = !$monitor && (new RoleMiddleware())->check('eRapor', 'Persetujuan', 'edit')
-            && empty($review['revision']) && $review['approval']['kode'] === 'KEPALA_SEKOLAH' && $review['all_approved'] && $review['session']['status'] === 'MENUNGGU_TTD';
+            && empty($review['archived']) && empty($review['revision']) && $review['approval']['kode'] === 'KEPALA_SEKOLAH' && $review['all_approved'] && $review['session']['status'] === 'MENUNGGU_TTD';
         $this->view('admin.erapor-approval.review', [
             'pageTitle' => 'Tinjau Persetujuan',
             'breadcrumb' => breadcrumb(['Persetujuan eRapor', '/erapor/persetujuan'], 'Tinjau'),
