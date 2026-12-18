@@ -9,7 +9,9 @@ require __DIR__.'/../app/models/EraporPrintFont.php';
 require __DIR__.'/../app/models/EraporPackagePdfRenderer.php';
 $checks=0;
 $check=static function(bool $ok,string $message) use (&$checks): void { if (!$ok) throw new RuntimeException($message); $checks++; };
-$seed=EraporRasSeed::load(__DIR__.'/../database/seeds/rubrik_ras_seed.json');
+$v2=in_array('--v2',$argv ?? [],true);
+$seed=EraporRasSeed::load(__DIR__.'/../database/seeds/'.($v2?'rubrik_ras_v2_seed.json':'rubrik_ras_seed.json'));
+$total=$seed['rubrik']['statistik']['jumlah_indikator'];
 $areas=$subs=$items=[]; $nid=1;
 foreach ($seed['area'] as $a) {
     $aid=$nid++; $areas[]=['id'=>$aid,'nama'=>$a['nama']];
@@ -36,8 +38,8 @@ $html=$m->invoke(null,$package,$doc);
 // Sel kolom tingkat: Ganjil 62x4 + Genap (1 baris BD x4) + 60 baris kosong x4; indikator "-" memakai satu sel colspan=4.
 $none=substr_count($html,'ras-none'); $marks=substr_count($html,'class="grade ras-mark"');
 $check($none===1,'satu indikator Genap bernilai "-" ditampilkan sebagai satu sel');
-$check($marks===(62*4)+(1*4)+(60*4),'jumlah sel kolom tingkat');
-$check(substr_count($html,'<img src="data:image/svg+xml')===62+1,'centang: 62 Ganjil + 1 Genap (BD)');
+$check($marks===($total*4)+(1*4)+(($total-2)*4),'jumlah sel kolom tingkat');
+$check(substr_count($html,'<img src="data:image/svg+xml')===$total+1,'centang semua Ganjil + 1 Genap (BD)');
 $check(str_contains($html,'Akhir Semester Ganjil</th><th colspan="4">Akhir Semester Genap'),'dua kolom semester');
 $check(str_contains($html,'Akhir Semester Ganjil:</strong>') && str_contains($html,'Akhir Semester Genap:</strong>'),'dua narasi');
 $check(str_contains($html,'Narasi ganjil &lt;b&gt;uji&lt;/b&gt;<br>') && !str_contains($html,'<b>uji</b>'),'narasi di-escape dan baris baru dipertahankan');
@@ -62,4 +64,9 @@ $check(substr_count($pageHtml,'id="ras-start"')===1 && substr_count($pageHtml,'i
 $rm=new ReflectionMethod(EraporPackagePdfRenderer::class,'renderArtifact');
 $wrong=$package; $wrong['documents'][0]['jenis_dokumen']='RTS';
 try { EraporPackagePdfRenderer::renderArtifact($wrong); $check(false,'paket Akhir dengan RTS harus ditolak'); } catch (DomainException|RuntimeException $x) { $check(true,'ok'); }
-echo "PASS: $checks RAS renderer structure checks.\n";
+if($v2){
+    $check(substr_count($html,'Menyebutkan nama orang tua')===1 && !str_contains($html,'Menyebutkan nama orangtua'),'one canonical parent-name indicator');
+    $check(str_contains($html,'Mengenal dan menyebutkan lambang bilangan &gt;10'),'greater-than label is escaped');
+    $bytes=$pdfObj->output();$check(str_starts_with($bytes,'%PDF-'),'actual V2 PDF rendered');
+}
+echo "PASS: $checks RAS renderer structure checks ($total indicators).\n";

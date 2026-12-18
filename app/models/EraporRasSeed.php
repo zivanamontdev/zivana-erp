@@ -1,7 +1,8 @@
 <?php
 
-/** Imports the official RAS V1 (Rapor Akhir Semester) unchanged. No update/upsert.
- * Dua varian: RAS_MONTESSORI_V1 (62 indikator, kelas Ranting dst.) dan RAS_PUCUK_V1 (43 indikator, kelas level Pucuk).
+/** Imports versioned RAS seeds unchanged. No update/upsert.
+ * Montessori V1 (62), Montessori V2 (85), dan Pucuk V1 (43 indikator).
+ * Dukungan seed V2 tidak mengaktifkan atau memindahkan sesi lama secara otomatis.
  * Skema rubrik sama dengan RTS, jadi penulisan memakai EraporRtsSeed::applyRubric().
  */
 final class EraporRasSeed
@@ -9,6 +10,7 @@ final class EraporRasSeed
     /** Kode rubrik => jumlah indikator per area, total, dan awalan kode indikator (kolom kode UNIQUE lintas rubrik). */
     private const VARIANTS = [
         'RAS_MONTESSORI_V1' => ['total'=>62,'prefix'=>'ras_','areas'=>['ras_nilai_agama_dan_moral'=>6,'ras_fisik_motorik'=>13,'ras_kognitif'=>9,'ras_bahasa'=>15,'ras_sosial_emosional'=>13,'ras_seni'=>6]],
+        'RAS_MONTESSORI_V2' => ['version'=>2,'total'=>85,'prefix'=>'ras_v2_','areas'=>['ras_nilai_agama_dan_moral'=>8,'ras_fisik_motorik'=>18,'ras_kognitif'=>17,'ras_bahasa'=>19,'ras_sosial_emosional'=>17,'ras_seni'=>6]],
         'RAS_PUCUK_V1' => ['total'=>43,'prefix'=>'ras_pucuk_','areas'=>['ras_pucuk_nilai_agama_dan_moral'=>3,'ras_pucuk_fisik_motorik'=>12,'ras_pucuk_kognitif'=>7,'ras_pucuk_bahasa'=>5,'ras_pucuk_sosial_emosional'=>11,'ras_pucuk_seni'=>5]],
     ];
 
@@ -26,7 +28,7 @@ final class EraporRasSeed
         $r = $seed['rubrik'] ?? [];
         self::check(isset(self::VARIANTS[$r['kode'] ?? '']), 'RAS metadata: kode');
         $variant = self::VARIANTS[$r['kode']];
-        foreach (['kode'=>$r['kode'],'jenis_dokumen'=>'RAS','versi'=>1,'cakupan'=>'TAHUNAN',
+        foreach (['kode'=>$r['kode'],'jenis_dokumen'=>'RAS','versi'=>$variant['version'] ?? 1,'cakupan'=>'TAHUNAN',
             'jenis_periode'=>'AKHIR','cetak_gabung_periode'=>true,'khusus_abk'=>false] as $key=>$value) {
             self::check(($r[$key] ?? null) === $value, 'RAS metadata: ' . $key);
         }
