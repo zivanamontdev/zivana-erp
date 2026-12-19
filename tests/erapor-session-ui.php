@@ -4,6 +4,7 @@ define('ROOT_PATH', dirname(__DIR__));
 define('VIEW_PATH', ROOT_PATH . '/app/views');
 define('BASE_PATH', '');
 $_SESSION = ['csrf_token' => 'fixture-token'];
+$share=null;$ppiShare=null;$draftAt=null;$hasOfficialPdf=false;
 class RoleMiddleware { public function check(...$args): bool { return true; } }
 require ROOT_PATH . '/app/helpers/functions.php';
 require ROOT_PATH . '/app/helpers/ui.php';
@@ -267,4 +268,23 @@ $form['ppi']['included']=true;$form['ppi']['separate']=false;$form['ppi']['statu
 ob_start();eval('?>'.$source);$choiceHtml=ob_get_clean();$cd=new DOMDocument();@$cd->loadHTML($choiceHtml);$cx=new DOMXPath($cd);
 eraporUiCheck($cx->query('//input[@data-erapor-ppi-choice and @checked]')->length===1
     &&$cx->query('//*[@data-erapor-ppi-final-choice and @hidden]//input[@id="final-include-ppi"]')->length===1,'PIC has an explicit inclusion choice and an isolated Finalisasi modal choice');
+// Migration/reset history must not occupy the daily entry screen, in either semester.
+$form['documents'][0]['jenis_dokumen']='RAS';$form['documents'][0]['nama']='Rapor Akhir Semester';$form['completion']['documents'][0]['jenis']='RAS';
+foreach(['GANJIL','GENAP'] as $semester)foreach([null,'RESET_RAS','UPGRADE_RAS'] as $versionMode){
+    $form['period']['semester']=$semester;$form['period']['nama']='Rapor Akhir Semester '.$semester;
+    $form['session_version']=$versionMode?['mode'=>$versionMode,'sesi_id'=>41,'sesi_sebelumnya_id'=>40]:null;
+    ob_start();eval('?>'.$source);$cleanHtml=ob_get_clean();$cleanDom=new DOMDocument();@$cleanDom->loadHTML($cleanHtml);$cleanXp=new DOMXPath($cleanDom);
+    eraporUiCheck(!str_contains($cleanHtml,'RAS baru untuk diisi ulang')&&!str_contains($cleanHtml,'Pembaruan RAS ke 85 indikator')&&!str_contains($cleanHtml,'RAS dan narasinya dikosongkan'),'No historical reset/upgrade notice on ordinary or replacement RAS: '.$semester);
+    eraporUiCheck($cleanXp->query('//section[contains(@class,"pengisian-meta-card")]//h1')->length===0,'No redundant visible Pengisian Rapor heading');
+    eraporUiCheck($cleanXp->query('//h1[contains(@class,"ui-visually-hidden")]')->length===1,'Accessible page heading retained without visual card');
+    eraporUiCheck(str_contains($cleanHtml,'Rapor Akhir Semester '.$semester)&&str_contains($cleanHtml,'Ranting Akasia')&&str_contains($cleanHtml,'Status '),'Period, class and actual status remain visible');
+    eraporUiCheck($cleanXp->query('//*[@data-erapor-overall-count]')->length===1&&$cleanXp->query('//*[@data-erapor-steps]')->length===1,'Progress and report navigation unchanged');
+}
+eraporUiCheck(str_contains($source,'components/erapor-content-revision.php'),'Active requester revision instructions are not removed');
+if(in_array('--snapshot',$argv??[],true)){
+    $css='';foreach(['tokens','components','app-shell','portal-guru'] as $name)$css.='<link rel="stylesheet" href="http://localhost:8000/assets/css/'.$name.'.css">';
+    $css.='<style>'.colorCssVariables().'</style><link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;700&display=swap" rel="stylesheet">';
+    if(!is_dir(ROOT_PATH.'/docker/out'))mkdir(ROOT_PATH.'/docker/out',0700,true);
+    file_put_contents(ROOT_PATH.'/docker/out/erapor-clean-ui.html','<!doctype html><html><head><meta charset="utf-8"><base href="http://localhost:8000/"><meta name="viewport" content="width=device-width,initial-scale=1">'.$css.'</head><body><div class="focus-shell"><div class="focus-column">'.$cleanHtml.'</div></div></body></html>');
+}
 echo "PASS: E-Rapor session editor markup covers RTS, Agama, BING, PPI, Ummi, independent PPI locks and server-gated submission.\n";

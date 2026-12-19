@@ -33,7 +33,7 @@ Migrasi `20261025_erapor_session_versions.sql` mempertahankan semua ID lama:
 - `erapor_sesi_pengganti` merekam hubungan asal/pengganti, pelaku, mode, alasan, dan pemetaan nilai.
 - Tidak mengganti FK dokumen lama. Nilai/narasi V1 tetap terikat ke sesi-dokumen lama; RAS pengganti mempunyai dokumen V2 sendiri.
 - Dashboard, overview, factory dan antrean memilih sesi aktif. Arsip tidak bisa diedit, difinalisasi, dimintakan revisi, disetujui atau diterbitkan ulang. Bagikan ke Orang Tua untuk arsip dinonaktifkan; tautan lama yang belum kedaluwarsa tetap mengacu PDF lama, tidak dialihkan ke nilai baru.
-- URL pengisian lama otomatis menuju sesi aktif. Guru tetap dapat membaca versi lama melalui tautan arsip `?arsip=1`. Superadmin memiliki tombol Arsip sebelumnya pada rekap Rapor Murid.
+- URL pengisian lama otomatis menuju sesi aktif. Arsip guru tetap dapat diakses dengan `?arsip=1`; Superadmin memiliki tombol Arsip sebelumnya pada rekap Rapor Murid. Halaman pengisian tidak menampilkan judul besar “Pengisian Rapor” atau pemberitahuan reset/pembaruan versi. Metadata, bukti dan izin edit tetap utuh; pemberitahuan Minta Revisi yang aktif tetap ditampilkan.
 - Izin mengisi RAS pengganti berlaku meskipun tenggat lewat, hanya selama draft/belum dikirim. Tidak membuka periode untuk semua orang.
 - Satu sumber hanya satu pengganti; apply ulang/replay ditolak. Saat ini hanya transisi V1 → V2, bukan reset berulang V2.
 - Tolak sesi Pucuk, semester Genap, PPI terpisah, revisi aktif, PIC/kelas berubah, rubrik drift, atau RAS tahunan V1 yang telah dipakai semester lainnya. Kasus tersebut perlu rekonsiliasi tersendiri, bukan pemaksaan SQL.
