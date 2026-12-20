@@ -3,7 +3,7 @@
 /** Deterministic, offline renderer for a frozen eRapor package snapshot. */
 final class EraporPackagePdfRenderer
 {
-    private const VERSION = 'erapor-print-v12';
+    private const VERSION = 'erapor-print-v13';
     /** Margin atas halaman (16mm) dalam pt; blok tanda tangan yang mulai di sini berarti pindah halaman. */
     private const PAGE_TOP_PT = 45.35;
 
@@ -474,7 +474,7 @@ final class EraporPackagePdfRenderer
         $withParent=!in_array($d['jenis_dokumen'] ?? '',['UMMI','BING'],true);
         $count=count($definitions)+(int)$withParent;
         $width='width:'.round(100/$count,3).'%';
-        $date=$block && !empty($block['tanggal'])?e($block['tempat']).', '.e($block['tanggal']):'&nbsp;';
+        $date=$block && !empty($block['tanggal'])?e(self::signatureCity((string)($block['tempat']??''))).', '.e($block['tanggal']):'&nbsp;';
         // Blok tidak dipotong ke halaman berikutnya. Judul pengesahan rata tengah; kop identitas rapor hanya
         // dicetak bila blok pindah ke halaman baru (lihat renderArtifact). Kop berada di tabel terpisah agar
         // kolom logo tidak ikut menentukan lebar kolom tanda tangan.
@@ -541,9 +541,24 @@ final class EraporPackagePdfRenderer
         if ($code==='-') return '<span class="skala-dash">&#8212;</span>';
         return $code!==null ? renderSkalaSimbol($code) : '';
     }
+    /** Presentation only: never rewrite source/signer snapshots or historical manifest hashes. */
+    private static function signatureCity(string $place): string
+    {
+        $place=trim(preg_replace('/\s+/u',' ',$place)??'');
+        if(preg_match('/\b(?:Kota|Kabupaten|Kab\.)\s+([^,;]+)/iu',$place,$m))$place=trim($m[1]);
+        else $place=trim(explode(',',$place,2)[0]);
+        $place=preg_split('/\s+(?:Provinsi|Prov\.|Sulawesi|Jawa|Sumatera|Kalimantan|Papua|Kode Pos)\b/iu',$place,2)[0];
+        $place=trim(preg_replace('/\s+\d{5,6}\s*$/u','',$place)??'');
+        if($place===''||mb_strlen($place)>60||preg_match('/\b(?:Jl|Jalan|Komp|Kompleks|Komplek|Perum|Perumahan|Blok|No|Nomor|Kec|Kecamatan|Kelurahan)\b/iu',$place)||!preg_match('/^[\p{L} .\'-]+$/u',$place))return 'Makassar';
+        return $place;
+    }
     private static function text(mixed $value): string
     {
-        return nl2br(e(is_scalar($value)?(string)$value:''),false);
+        $text=is_scalar($value)?(string)$value:'';
+        // Ignore paste artifacts unsupported by print fonts; retain newlines, Arabic marks and joiners.
+        $text=str_replace(["\r\n","\r","\t","\u{00A0}","\u{202F}"],["\n","\n",' ',' ',' '],$text);
+        $text=preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F\x{FEFF}\x{200B}]/u','',$text)??$text;
+        return nl2br(e(trim($text)),false);
     }
     private static function bullets(mixed $value): string
     {
