@@ -41,9 +41,10 @@ final class EraporOverview
             $rows = [];
             foreach ($studentRows as $student) {
                 $session = $sessions[(int) $student['id']] ?? null;
-                $row = $student + ['sesi_id' => null, 'status' => 'BELUM_DIBUKA', 'filled' => 0, 'required' => 0, 'tahap' => '—', 'guru_sesi' => null, 'has_official_pdf' => false, 'ppi_pending_submission' => false];
+                $row = $student + ['sesi_id' => null, 'status' => 'BELUM_DIBUKA', 'filled' => 0, 'required' => 0, 'tahap' => '—', 'guru_sesi' => null, 'has_official_pdf' => false, 'ppi_pending_submission' => false, 'condition_mismatch'=>null];
                 if ($session) {
                     $row['sesi_id'] = (int) $session['id'];
+                    $row['condition_mismatch']=EraporConditionSnapshot::mismatch((string)$session['kondisi'],(string)$student['status_kondisi']);
                     $row['previous_sesi_id']=$session['previous_sesi_id']?(int)$session['previous_sesi_id']:null;
                     $row['guru_sesi'] = $session['guru_sesi'];
                     $row['ppi_pending_submission'] = $ppiAvailable && ($session['kondisi'] ?? null)==='ABK' && !empty($session['ppi_terpisah'])

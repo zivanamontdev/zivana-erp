@@ -39,6 +39,7 @@ require VIEW_PATH . '/layouts/shell-header.php';
                     <td><?= e($row['tahap']) ?></td>
                     <td><div class="erapor-status-badges"><?= uiBadge($label, $tone) ?>
                         <?php if (!empty($row['ppi_pending_submission'])): ?><span data-erapor-ppi-pending><?= uiBadge('PPI belum diajukan','peringatan') ?></span><?php endif; ?>
+                        <?php if(!empty($row['condition_mismatch'])): ?><span data-erapor-condition-mismatch title="<?= e('Profil: '.$row['condition_mismatch']['profile'].'; paket sesi: '.$row['condition_mismatch']['session']) ?>"><?= uiBadge('Profil/paket berbeda','peringatan') ?></span><?php endif; ?>
                     </div></td>
                     <td class="col-action">
                         <?php if ($row['sesi_id']): ?>

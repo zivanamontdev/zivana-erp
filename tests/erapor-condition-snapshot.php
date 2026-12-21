@@ -1,0 +1,8 @@
+<?php
+require __DIR__.'/../app/models/EraporPackagePlan.php';require __DIR__.'/../app/models/EraporConditionSnapshot.php';
+$n=0;$ok=function($v,$m)use(&$n){if(!$v)throw new RuntimeException($m);$n++;};
+foreach([['Regular','Reguler'],['Regular','Regular'],['ABK','Berkebutuhan Khusus'],['ABK','ABK']]as[$s,$p])$ok(EraporConditionSnapshot::mismatch($s,$p)===null,'canonical matching condition');
+$m=EraporConditionSnapshot::mismatch('ABK','Reguler');$ok($m===['profile'=>'Regular','session'=>'ABK','requires_reconciliation'=>true],'ABK to Regular detection');$m=EraporConditionSnapshot::mismatch('Regular','ABK');$ok($m['profile']==='ABK'&&$m['session']==='Regular','reverse direction detected, not silently converted');$ok(EraporConditionSnapshot::mismatch('ABK','Regular',true)===null,'archived snapshot is historical, no active warning');$ok(EraporConditionSnapshot::mismatch('ABK','<script>')['profile']==='Tidak valid','invalid profile is not reported as safe');
+function e($v){return htmlspecialchars((string)$v,ENT_QUOTES,'UTF-8');}
+$form=['condition_mismatch'=>['profile'=>'<script>','session'=>'ABK']];ob_start();require __DIR__.'/../app/views/components/erapor-condition-warning.php';$html=ob_get_clean();$ok(str_contains($html,'&lt;script&gt;')&&!str_contains($html,'<script>'),'warning escaped');$ok(str_contains($html,'role="status"')&&str_contains($html,'Hubungi Admin'),'accessible operational warning');$form=['condition_mismatch'=>null];ob_start();require __DIR__.'/../app/views/components/erapor-condition-warning.php';$html=ob_get_clean();$ok(trim($html)==='','no persistent banner when profile and package match');
+echo "PASS: $n condition snapshot/warning checks.\n";

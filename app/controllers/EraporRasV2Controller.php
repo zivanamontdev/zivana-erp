@@ -19,9 +19,10 @@ final class EraporRasV2Controller extends Controller
                 if(!$p || $p['actor']!==(int)$_SESSION['user_id'] || $p['sid']!==$sid || $p['mode']!==$mode || $p['reason']!==$reason || $p['expires']<time() || (string)$this->input('confirmation','')!=='BUAT VERSI RAS')throw new DomainException('Periksa ulang dan ketik BUAT VERSI RAS.');
                 $result=EraporSessionVersion::replace($db,$sid,(int)$_SESSION['user_id'],$mode,$reason,$p['fingerprint']);$result['applied']=true;
             }else{
-                $q=$db->prepare('SELECT s.*,m.nama_lengkap,k.level_kelas,k.nama_kelas FROM erapor_sesi s JOIN murid m ON m.id=s.murid_id JOIN kelas k ON k.id=m.kelas_id WHERE s.id=?');$q->execute([$sid]);$row=$q->fetch(PDO::FETCH_ASSOC);if(!$row)throw new DomainException('Sesi tidak ditemukan.');EraporSessionVersion::assertCurrent($db,$sid);
-                EraporRasReplacementPolicy::assertContext($policy,$row,$row['level_kelas']);
-                if($policy['separate'])EraporRasReplacementPolicy::assertSeparateDraft($db,$sid);
+                $q=$db->prepare('SELECT s.*,m.nama_lengkap,m.status_kondisi AS master_kondisi,k.level_kelas,k.nama_kelas FROM erapor_sesi s JOIN murid m ON m.id=s.murid_id JOIN kelas k ON k.id=m.kelas_id WHERE s.id=?');$q->execute([$sid]);$row=$q->fetch(PDO::FETCH_ASSOC);if(!$row)throw new DomainException('Sesi tidak ditemukan.');EraporSessionVersion::assertCurrent($db,$sid);
+                EraporRasReplacementPolicy::assertContext($policy,$row,$row['level_kelas'],$row['master_kondisi']);
+                if(!empty($policy['regular']))EraporRasReplacementPolicy::assertRegularPpiEmpty($db,$sid);
+                elseif($policy['separate'])EraporRasReplacementPolicy::assertSeparateDraft($db,$sid);
                 EraporContentRevision::assertNoActive($db,$sid);
                 $form=EraporTeacherForm::read($db,$sid,(int)$row['guru_user_id']);
                 if($policy['mode']==='RESET_RAS'||$row['status']==='MENUNGGU_TTD')foreach($form['completion']['documents'] as $progress)if($progress['jenis']!=='RAS' && $progress['required']>0 && $progress['filled']!==$progress['required'])throw new DomainException('Dokumen wajib selain RAS belum lengkap; reset RAS saja akan menguncinya. Selesaikan/rekonsiliasi dahulu.');

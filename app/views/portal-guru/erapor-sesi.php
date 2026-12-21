@@ -188,6 +188,7 @@ require VIEW_PATH . '/layouts/focus-header.php';
     <h1 class="ui-visually-hidden">Pengisian Rapor</h1>
     <?php // Keterangan sesi ringkas: periode, status, dan catatan operasional yang masih aktif. ?>
     <section class="pengisian-header-card pengisian-meta-card" aria-label="Informasi sesi rapor">
+<?php require VIEW_PATH.'/components/erapor-condition-warning.php'; ?>
 <?php $revision=$form['revision']??null;$revisionHistory=$form['revision_history']??[];$revisionTeacher=true;require VIEW_PATH.'/components/erapor-content-revision.php'; ?>
 <?php if (!empty($ppiState['separate'])): ?><p class="erapor-share-hint" data-erapor-ppi-status>PPI terpisah: <?= e($ppiState['label']) ?> · lihat tab Rapor PPI.</p><?php endif; ?>
 <?php if ($session['status'] === 'BELUM_DIISI'): ?>

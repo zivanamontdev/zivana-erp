@@ -281,10 +281,15 @@ foreach(['GANJIL','GENAP'] as $semester)foreach([null,'RESET_RAS','UPGRADE_RAS']
     eraporUiCheck($cleanXp->query('//*[@data-erapor-overall-count]')->length===1&&$cleanXp->query('//*[@data-erapor-steps]')->length===1,'Progress and report navigation unchanged');
 }
 eraporUiCheck(str_contains($source,'components/erapor-content-revision.php'),'Active requester revision instructions are not removed');
+$form['condition_mismatch']=['profile'=>'Regular','session'=>'ABK','requires_reconciliation'=>true];
+ob_start();eval('?>'.$source);$conditionHtml=ob_get_clean();$conditionDom=new DOMDocument();@$conditionDom->loadHTML($conditionHtml);$conditionXp=new DOMXPath($conditionDom);
+eraporUiCheck($conditionXp->query('//*[@data-erapor-condition-warning and @role="status"]')->length===1&&str_contains($conditionHtml,'Profil murid: Regular; paket sesi ini: ABK.'),'Active condition mismatch is explained without hiding existing PPI or changing permissions');
+unset($form['condition_mismatch']);
 if(in_array('--snapshot',$argv??[],true)){
     $css='';foreach(['tokens','components','app-shell','portal-guru'] as $name)$css.='<link rel="stylesheet" href="http://localhost:8000/assets/css/'.$name.'.css">';
     $css.='<style>'.colorCssVariables().'</style><link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;700&display=swap" rel="stylesheet">';
     if(!is_dir(ROOT_PATH.'/docker/out'))mkdir(ROOT_PATH.'/docker/out',0700,true);
+    file_put_contents(ROOT_PATH.'/docker/out/erapor-condition-ui.html','<!doctype html><html><head><meta charset="utf-8"><base href="http://localhost:8000/"><meta name="viewport" content="width=device-width,initial-scale=1">'.$css.'</head><body><div class="focus-shell"><div class="focus-column">'.$conditionHtml.'</div></div></body></html>');
     file_put_contents(ROOT_PATH.'/docker/out/erapor-clean-ui.html','<!doctype html><html><head><meta charset="utf-8"><base href="http://localhost:8000/"><meta name="viewport" content="width=device-width,initial-scale=1">'.$css.'</head><body><div class="focus-shell"><div class="focus-column">'.$cleanHtml.'</div></div></body></html>');
 }
 echo "PASS: E-Rapor session editor markup covers RTS, Agama, BING, PPI, Ummi, independent PPI locks and server-gated submission.\n";

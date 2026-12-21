@@ -15,7 +15,7 @@ final class EraporTeacherForm
         try {
             $session=self::rows($db,'SELECT * FROM erapor_sesi WHERE id=?',[$sessionId])[0] ?? null;
             if (!$session || (int)$session['guru_user_id']!==$actorId) throw new DomainException('Sesi bukan milik guru ini.');
-            $student=self::rows($db,"SELECT m.id,m.nama_lengkap,kls.level_kelas,kls.nama_kelas FROM murid m
+            $student=self::rows($db,"SELECT m.id,m.nama_lengkap,m.status_kondisi,kls.level_kelas,kls.nama_kelas FROM murid m
                 JOIN kelas kls ON kls.id=m.kelas_id JOIN kelas_guru_murid a ON a.murid_id=m.id AND a.kelas_id=m.kelas_id
                 JOIN karyawan k ON k.id=a.guru_id JOIN jabatan j ON j.id=k.jabatan_id JOIN users u ON u.karyawan_id=k.id
                 WHERE m.id=? AND m.kelas_id=? AND u.id=? AND u.is_active=1 AND k.is_active=1 AND j.is_active=1
@@ -58,6 +58,7 @@ final class EraporTeacherForm
             $approvals=self::rows($db,'SELECT a.label,a.kode,a.urutan,a.status,s.nama,s.disetujui_pada FROM erapor_sesi_penyetuju a
                 LEFT JOIN erapor_persetujuan_snapshot s ON s.sesi_penyetuju_id=a.id AND s.sesi_id=a.sesi_id WHERE a.sesi_id=? ORDER BY a.urutan,a.id',[$sessionId]);
             $result=['session'=>['id'=>$sessionId,'status'=>$session['status'],'kondisi'=>$session['kondisi']], 'ppi'=>$ppi,
+                'condition_mismatch'=>EraporConditionSnapshot::mismatch((string)$session['kondisi'],(string)$student['status_kondisi'],$archived),
                 'archived'=>$archived,'session_version'=>$version,'ras_only_reentry'=>$reentry && EraporSessionVersion::rasOnly($db,$sessionId),
                 'revision'=>$revision,'revision_history'=>EraporContentRevision::history($db,$sessionId),
                 'student'=>$student,'period'=>$period,'documents'=>$docs,'completion'=>$completion,'approvals'=>$approvals,

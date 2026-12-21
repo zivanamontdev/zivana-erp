@@ -8,6 +8,7 @@ final class EraporRasReplacementPolicy
         'UPGRADE_RAS_PPI'=>['label'=>'Upgrade Ranting V1 — pertahankan PPI terpisah yang belum diajukan','mode'=>'UPGRADE_RAS','source'=>'RAS_MONTESSORI_V1','target'=>'RAS_MONTESSORI_V2','level'=>'Ranting','separate'=>true],
         'RECONCILE_PUCUK'=>['label'=>'Perbaiki RAS Ranting V1 di kelas Pucuk — bawa indikator yang sama','mode'=>'UPGRADE_RAS','source'=>'RAS_MONTESSORI_V1','target'=>'RAS_PUCUK_V1','level'=>'Pucuk','separate'=>false],
         'RESET_RAS_V2'=>['label'=>'Reset ulang RAS V2 — hanya RAS dan narasi, versi lama diarsipkan','mode'=>'RESET_RAS','source'=>'RAS_MONTESSORI_V2','target'=>'RAS_MONTESSORI_V2','level'=>'Ranting','separate'=>false],
+        'RECONCILE_REGULAR'=>['label'=>'Sesuaikan RAS V2 ABK ke Regular — bawa semua nilai, PPI kosong hanya di arsip','mode'=>'UPGRADE_RAS','source'=>'RAS_MONTESSORI_V2','target'=>'RAS_MONTESSORI_V2','level'=>'Ranting','separate'=>true,'regular'=>true],
     ];
     private const SEEDS=['RAS_MONTESSORI_V1'=>'rubrik_ras_seed.json','RAS_MONTESSORI_V2'=>'rubrik_ras_v2_seed.json','RAS_PUCUK_V1'=>'rubrik_ras_pucuk_seed.json'];
     public static function operation(string $operation): array
@@ -19,10 +20,14 @@ final class EraporRasReplacementPolicy
         $file=self::SEEDS[$code]??throw new DomainException('Target rubrik tidak didukung.');
         return EraporRasSeed::load(ROOT_PATH.'/database/seeds/'.$file);
     }
-    public static function assertContext(array $policy,array $s,string $level): void
+    public static function assertContext(array $policy,array $s,string $level,?string $masterCondition=null): void
     {
         if($s['jenis']!=='AKHIR'||$s['semester']!=='GANJIL'||$level!==$policy['level']||(bool)$s['ppi_terpisah']!==$policy['separate'])throw new DomainException('Jenis/semester/kelas atau pemisahan PPI tidak sesuai operasi yang dipilih.');
         if($policy['mode']==='UPGRADE_RAS'&&$s['status']==='SELESAI')throw new DomainException('Rapor terbit tidak dapat di-upgrade biasa; perlukan penanganan terpisah.');
+        $current=$masterCondition===null?null:EraporPackagePlan::normalizeCondition($masterCondition);
+        if(!empty($policy['regular'])){
+            if(($s['kondisi']??null)!=='ABK'||$current!=='Regular')throw new DomainException('Rekonsiliasi ini hanya sesi ABK dengan profil murid yang sudah Regular.');
+        }elseif($masterCondition!==null&&$current!==$s['kondisi'])throw new DomainException('Kondisi profil berbeda dari paket sesi. Lakukan rekonsiliasi kondisi, bukan menyalin paket lama.');
     }
     /** Only an unsubmitted, unattested separate PPI can be carried. Never reset or manufacture its approvals. */
     public static function assertSeparateDraft(PDO $db,int $sid): void
@@ -31,6 +36,13 @@ final class EraporRasReplacementPolicy
         $q=$db->prepare('SELECT * FROM erapor_ppi_pengajuan WHERE sesi_id=?');$q->execute([$sid]);$row=$q->fetch(PDO::FETCH_ASSOC);
         if(!$row||$row['status']!=='BELUM_DIAJUKAN'||$row['diajukan_oleh']!==null||$row['diajukan_pada']!==null||$row['tanggal_pengesahan']!==null)throw new DomainException('PPI terpisah sudah diajukan/berubah; jangan memindahkan bukti ke versi baru.');
         foreach(['erapor_ppi_persetujuan','erapor_ppi_pdf']as$table){$q=$db->prepare('SELECT 1 FROM '.$table.' WHERE sesi_id=? LIMIT 1');$q->execute([$sid]);if($q->fetchColumn())throw new DomainException('PPI memiliki bukti persetujuan/PDF; perlukan rekonsiliasi khusus.');}
+    }
+    /** Narrow Regular reconciliation: no PPI rows, submitted workflow, signatures or PDF may be discarded. */
+    public static function assertRegularPpiEmpty(PDO $db,int $sid): void
+    {
+        self::assertSeparateDraft($db,$sid);
+        $q=$db->prepare('SELECT 1 FROM erapor_ppi_isian WHERE sesi_id=? LIMIT 1');$q->execute([$sid]);
+        if($q->fetchColumn())throw new DomainException('PPI sudah memiliki isian; memerlukan rekonsiliasi khusus, bukan pelepasan PPI kosong.');
     }
     public static function plan(string $operation,array $values): array
     {
@@ -50,7 +62,9 @@ final class EraporRasReplacementPolicy
             }
             $plan=['source'=>$p['source'],'target'=>$p['target'],'items'=>$items,'counts'=>$counts,'apply_allowed'=>false];
         }
-        $plan['operation']=$operation;$plan['preserve_separate_ppi']=$p['separate'];return $plan;
+        $plan['operation']=$operation;$plan['preserve_separate_ppi']=$p['separate']&&empty($p['regular']);
+        if(!empty($p['regular']))$plan['condition_reconciliation']=['source'=>'ABK','target'=>'Regular','removed_active_documents'=>['PPI'],'ppi_source_preserved_in_archive'=>true];
+        return $plan;
     }
     public static function copySeparateDraft(PDO $db,int $old,int $new,int $actor): void
     {

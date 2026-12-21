@@ -1,14 +1,15 @@
 <?php require VIEW_PATH.'/layouts/shell-header.php';$preview=$_SESSION['ras_v2_preview']??null;$pick=$_GET['session_id']??'';$pick=is_string($pick)&&ctype_digit($pick)?(int)$pick:'';$candidateMode=$_GET['mode']??'';$pickMode=is_string($candidateMode)&&isset(EraporRasReplacementPolicy::OPERATIONS[$candidateMode])?$candidateMode:'UPGRADE_RAS'; ?>
 <section style="padding:20px;background:white;border:1px solid #ddd;border-radius:12px;max-width:1000px;overflow-wrap:anywhere">
 <h2>Perbaikan Rubrik / Versi RAS</h2>
-<p>Backup dahulu. Pucuk hanya dapat diperbaiki melalui operasi khusus, bukan upgrade Ranting. Operasi ini membuat sesi pengganti; sesi, nilai, persetujuan, dan PDF lama tetap menjadi arsip. PAI, Ummi, BING, serta PPI disalin beserta pencatat/waktunya, bukan dikosongkan.</p>
+<p>Backup dahulu. Pucuk hanya dapat diperbaiki melalui operasi khusus, bukan upgrade Ranting. Operasi ini membuat sesi pengganti; sesi, nilai, persetujuan, dan PDF lama tetap menjadi arsip. PAI, Ummi, BING dan dokumen yang dipertahankan disalin beserta pencatat/waktunya, bukan dikosongkan. Khusus rekonsiliasi ke Regular, PPI kosong tetap pada arsip dan tidak dibawa ke paket aktif.</p>
 <p><strong>Versi pengganti harus diajukan dan diperiksa kembali.</strong> Persetujuan lama tetap milik versi lama, bukan dipalsukan sebagai persetujuan versi baru.</p>
 <?php if($error): ?><p role="alert" style="padding:16px;border:2px solid #b71c1c;background:#fff0f0"><?= e($error) ?> Tidak ada perubahan sesi disimpan.</p><?php endif; ?>
 <?php if($result && $result['applied']): ?>
 <h3>Versi pengganti berhasil dibuat</h3><p>Sesi lama #<?= (int)$result['previous'] ?> tetap tersimpan. Sesi aktif baru <strong>#<?= (int)$result['id'] ?></strong>. Mode: <?= e($result['mode']) ?>.</p>
 <?php elseif($result): $row=$result['row'];$counts=$result['plan']['counts'];$operation=EraporRasReplacementPolicy::operation($preview['mode']);$total=count($result['plan']['items'])+1; ?>
 <p><strong>Target: <?= e($result['plan']['target']) ?> — <?= $total-1 ?> indikator + narasi.</strong></p>
-<?php if($operation['separate']): ?><p><strong>PPI tetap terpisah dan belum diajukan.</strong> Isian dan snapshot pemisahan dibawa; persetujuan/PDF tidak disalin atau dibuat otomatis.</p><?php endif; ?>
+<?php if(!empty($operation['regular'])): ?><p style="padding:12px;background:#fff3cd"><strong>Paket pengganti Regular, tanpa PPI.</strong> Semua nilai RAS dan narasi dibawa, bukan direset. PPI kosong serta bukti persetujuan lama tetap pada arsip; tidak disalin ke versi baru. Versi pengganti harus diajukan dan diperiksa kembali.</p><?php endif; ?>
+<?php if($operation['separate']&&empty($operation['regular'])): ?><p><strong>PPI tetap terpisah dan belum diajukan.</strong> Isian dan snapshot pemisahan dibawa; persetujuan/PDF tidak disalin atau dibuat otomatis.</p><?php endif; ?>
 <h3>Preview — belum ada perubahan</h3>
 <p><strong><?= e($row['nama_lengkap']) ?></strong> · sesi #<?= (int)$row['id'] ?> · <?= e($row['level_kelas'].' '.$row['nama_kelas']) ?> · status <?= e($row['status']) ?></p>
 <?php if($operation['mode']==='RESET_RAS'): ?><p style="padding:12px;background:#fff3cd"><strong>RAS dan narasi versi pengganti akan kosong: 0/<?= $total ?>.</strong> Nilai lama tetap di arsip. Dokumen selain RAS tidak direset.</p>
