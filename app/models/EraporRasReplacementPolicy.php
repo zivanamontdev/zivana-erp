@@ -10,6 +10,7 @@ final class EraporRasReplacementPolicy
         'RESET_RAS_V2'=>['label'=>'Reset ulang RAS V2 — hanya RAS dan narasi, versi lama diarsipkan','mode'=>'RESET_RAS','source'=>'RAS_MONTESSORI_V2','target'=>'RAS_MONTESSORI_V2','level'=>'Ranting','separate'=>false],
         'RECONCILE_REGULAR'=>['label'=>'Sesuaikan RAS V2 ABK ke Regular — bawa semua nilai, PPI kosong hanya di arsip','mode'=>'UPGRADE_RAS','source'=>'RAS_MONTESSORI_V2','target'=>'RAS_MONTESSORI_V2','level'=>'Ranting','separate'=>true,'regular'=>true],
         'RESET_AUXILIARY_V2'=>['label'=>'Reset Agama, Ummi, BING dan PPI — RAS/narasi tetap','mode'=>'UPGRADE_RAS','source'=>'RAS_MONTESSORI_V2','target'=>'RAS_MONTESSORI_V2','level'=>'Ranting','separate'=>false,'reset_auxiliary'=>true],
+        'RESET_PACKAGE_V2'=>['label'=>'Reset seluruh paket RAS V2 — RAS/narasi, Agama, Ummi, BING, PPI; bukan RTS','mode'=>'RESET_RAS','source'=>'RAS_MONTESSORI_V2','target'=>'RAS_MONTESSORI_V2','level'=>'Ranting','separate'=>false,'reset_auxiliary'=>true,'clear_ras'=>true],
     ];
     public const AUXILIARY_DOCUMENTS=['AGAMA','UMMI','BING','PPI'];
     private const SEEDS=['RAS_MONTESSORI_V1'=>'rubrik_ras_seed.json','RAS_MONTESSORI_V2'=>'rubrik_ras_v2_seed.json','RAS_PUCUK_V1'=>'rubrik_ras_pucuk_seed.json'];
@@ -17,6 +18,7 @@ final class EraporRasReplacementPolicy
     {
         return self::OPERATIONS[$operation]??throw new DomainException('Operasi penggantian RAS tidak dikenal.');
     }
+    public static function resetsAuxiliary(string $operation): bool {return !empty(self::OPERATIONS[$operation]['reset_auxiliary']);}
     public static function seed(string $code): array
     {
         $file=self::SEEDS[$code]??throw new DomainException('Target rubrik tidak didukung.');
@@ -75,7 +77,7 @@ final class EraporRasReplacementPolicy
             $plan=['source'=>$p['source'],'target'=>$p['target'],'items'=>$items,'counts'=>$counts,'apply_allowed'=>false];
         }
         $plan['operation']=$operation;$plan['preserve_separate_ppi']=$p['separate']&&empty($p['regular']);
-        if(!empty($p['reset_auxiliary']))$plan['document_reset']=['clear'=>self::AUXILIARY_DOCUMENTS,'preserve'=>['RAS'],'existing_ras_entry_rights_retained'=>true];
+        if(!empty($p['reset_auxiliary']))$plan['document_reset']=['clear'=>!empty($p['clear_ras'])?array_merge(['RAS'],self::AUXILIARY_DOCUMENTS):self::AUXILIARY_DOCUMENTS,'preserve'=>!empty($p['clear_ras'])?[]:['RAS'],'ras_narrative_cleared'=>!empty($p['clear_ras']),'untouched_session_kinds'=>['TENGAH'],'existing_ras_entry_rights_retained'=>true];
         if(!empty($p['regular']))$plan['condition_reconciliation']=['source'=>'ABK','target'=>'Regular','removed_active_documents'=>['PPI'],'ppi_source_preserved_in_archive'=>true];
         return $plan;
     }

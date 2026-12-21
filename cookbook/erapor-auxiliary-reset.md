@@ -2,6 +2,8 @@
 
 Operasi **RESET_AUXILIARY_V2** pada `/sistem/ras-v2` hanya untuk melanjutkan draft versi yang sebelumnya dibuat dengan **RESET_RAS_V2**. Bukan reset RAS, reset data global, perubahan Regular/ABK, atau penghapusan arsip. Tidak memerlukan migrasi/seed SQL baru.
 
+Jika RAS/narasi juga diminta kosong, **jangan jalankan operasi ini lebih dulu**. Gunakan satu operasi `RESET_PACKAGE_V2` sesuai `cookbook/erapor-package-reset.md`; RTS tetap tidak disentuh.
+
 ## Scope dan batas aman
 - RAS V2, kelas Ranting, Akhir/Ganjil, masih BELUM_DIISI atau TELAH_DIISI; profil harus cocok dengan snapshot kondisi dan penugasan PIC/kelas tetap valid.
 - Harus ada lineage masuk RESET_RAS_V2; tidak berlaku pada sesi awal, versi rekonsiliasi lain, atau pengulangan reset pendukung otomatis.

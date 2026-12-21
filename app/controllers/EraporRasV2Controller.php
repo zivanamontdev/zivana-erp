@@ -26,7 +26,7 @@ final class EraporRasV2Controller extends Controller
                 elseif($policy['separate'])EraporRasReplacementPolicy::assertSeparateDraft($db,$sid);
                 EraporContentRevision::assertNoActive($db,$sid);
                 $form=EraporTeacherForm::read($db,$sid,(int)$row['guru_user_id']);
-                if($policy['mode']==='RESET_RAS'||$row['status']==='MENUNGGU_TTD')foreach($form['completion']['documents'] as $progress)if($progress['jenis']!=='RAS' && $progress['required']>0 && $progress['filled']!==$progress['required'])throw new DomainException('Dokumen wajib selain RAS belum lengkap; reset RAS saja akan menguncinya. Selesaikan/rekonsiliasi dahulu.');
+                if(empty($policy['reset_auxiliary'])&&($policy['mode']==='RESET_RAS'||$row['status']==='MENUNGGU_TTD'))foreach($form['completion']['documents'] as $progress)if($progress['jenis']!=='RAS' && $progress['required']>0 && $progress['filled']!==$progress['required'])throw new DomainException('Dokumen wajib selain RAS belum lengkap; reset RAS saja akan menguncinya. Selesaikan/rekonsiliasi dahulu.');
                 $ras=array_values(array_filter($form['documents'],fn($d)=>$d['jenis_dokumen']==='RAS'));if(count($ras)!==1||$ras[0]['kode']!==$policy['source'])throw new DomainException('Rubrik sumber tidak sesuai operasi eksplisit.');$ras=$ras[0];$values=[];foreach($ras['form']['definitions']['items'] as $i)$values[$i['kode']]=$ras['form']['values']['nilai:'.$i['id']]??null;
                 $oldSeed=EraporRasReplacementPolicy::seed($policy['source']);$newSeed=EraporRasReplacementPolicy::seed($policy['target']);EraporRtsSeed::assertUnchanged($db,$oldSeed);EraporRtsSeed::assertUnchanged($db,$newSeed);
                 $plan=EraporRasReplacementPolicy::plan($mode,$values);

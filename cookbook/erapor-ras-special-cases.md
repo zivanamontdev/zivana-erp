@@ -14,6 +14,8 @@ UI maintenance tetap `/sistem/ras-v2`: Superadmin aktif, `ERAPOR_API_ENABLED=fal
 | `RECONCILE_REGULAR` | RAS V2 ABK, Ranting; profil sudah Regular; PPI kosong/terpisah/belum diajukan | RAS V2 Regular tanpa PPI | Semua nilai dan narasi dibawa, bukan reset. PPI dan bukti lama hanya pada arsip; pengganti perlu review baru. Lihat `cookbook/erapor-condition-reconciliation.md`. |
 | `RESET_AUXILIARY_V2` | Draft Ranting/Ganjil hasil `RESET_RAS_V2`, belum masuk persetujuan | RAS identik, Agama/Ummi/BING/PPI kosong | Bukan Reset RAS; tidak menambahkan PPI ke Regular. Menolak bukti persetujuan/PDF/pengajuan. Lihat `cookbook/erapor-auxiliary-reset.md`. |
 
+`RESET_PACKAGE_V2` adalah tambahan eksplisit untuk draft yang sama ketika pemilik data juga meminta RAS/narasi dikosongkan: seluruh paket RAS (RAS, Agama, Ummi, BING, PPI) kosong pada satu pengganti, **RTS tidak disentuh**. Bukan menjalankan dua reset berurutan. Lihat `cookbook/erapor-package-reset.md`.
+
 Operasi lama `UPGRADE_RAS` dan `RESET_RAS` tidak diperluas diam-diam: tetap menolak Pucuk, PPI terpisah, dan sumber V2. Arah target, level kelas, rubrik sumber, semester Ganjil, kepemilikan/PIC, kondisi periode dan hash rubrik diperiksa ulang dalam transaksi.
 
 Lineage database tetap memakai enum generik `UPGRADE_RAS`/`RESET_RAS`, sementara identitas operasi khusus beserta source/target dan pemetaan dicatat di `rencana_json.operation`. Ini sengaja tidak mengubah enum/schema lama. Hasil UI menampilkan operasi yang benar-benar diminta.
