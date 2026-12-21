@@ -22,7 +22,7 @@ final class EraporPpiWorkflow
         $status=$row['status'] ?? 'BELUM_DIAJUKAN';
         return ['included'=>!(bool)$session['ppi_terpisah'],'separate'=>(bool)$session['ppi_terpisah'],
             'status'=>$status,'label'=>self::LABELS[$status],'submitted_at'=>$row['diajukan_pada'] ?? null,'progress'=>$progress,
-            'can_submit'=>(bool)$session['ppi_terpisah'] && in_array($session['status'],['MENUNGGU_TTD','SELESAI'],true)
+            'can_submit'=>EraporSessionVersion::isCurrent($db,(int)$session['id']) && (bool)$session['ppi_terpisah'] && in_array($session['status'],['MENUNGGU_TTD','SELESAI'],true)
                 && $status==='BELUM_DIAJUKAN' && $progress['complete'] && !EraporContentRevision::active($db,(int)$session['id'])];
     }
 

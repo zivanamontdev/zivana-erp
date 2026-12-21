@@ -65,7 +65,8 @@ final class EraporSessionVersion
     {
         if(!defined('ERAPOR_API_ENABLED')||ERAPOR_API_ENABLED)throw new DomainException('Nonaktifkan API eRapor sebelum maintenance.');
         if($db->inTransaction()||!self::available($db))throw new RuntimeException('Version migration required on dedicated connection.');
-        if(!in_array($mode,['UPGRADE_RAS','RESET_RAS'],true)||trim($reason)===''||mb_strlen($reason)>5000)throw new DomainException('Mode/alasan tidak valid.');
+        $operation=$mode;$policy=EraporRasReplacementPolicy::operation($operation);$mode=$policy['mode'];
+        if(trim($reason)===''||mb_strlen($reason)>5000)throw new DomainException('Mode/alasan tidak valid.');
         $q=$db->prepare("SELECT 1 FROM users u JOIN roles r ON r.id=u.role_id WHERE u.id=? AND u.is_active=1 AND r.nama='Superadmin'");$q->execute([$actor]);if(!$q->fetchColumn())throw new DomainException('Superadmin aktif diperlukan.');
         $lock=substr('erapor_migration_'.hash('sha256',$db->query('SELECT DATABASE()')->fetchColumn()),0,64);$q=$db->prepare('SELECT GET_LOCK(?,0)');$q->execute([$lock]);if((int)$q->fetchColumn()!==1)throw new RuntimeException('Layanan sibuk.');
         try{
@@ -74,22 +75,24 @@ final class EraporSessionVersion
             $period=self::one($db,'SELECT * FROM periode_penilaian WHERE id=? FOR UPDATE',[$s['periode_id']]);if(!$period)throw new DomainException('Periode tidak tersedia.');$normalized=EraporCalendar::normalize($period);
             if((int)$s['tahun_ajaran_id']!==$normalized['tahun_ajaran_id']||$s['semester']!==$normalized['semester']||$s['jenis']!==$normalized['jenis'])throw new DomainException('Identitas periode berubah; perlu rekonsiliasi.');
             if(!in_array($s['status'],EraporSessionPolicy::STATES,true))throw new DomainException('Status sesi tidak dikenali; perlu audit.');
-            if($s['jenis']!=='AKHIR'||$s['semester']!=='GANJIL'||!empty($s['ppi_terpisah']))throw new DomainException('Hanya RAS Ganjil dengan paket gabungan; kasus lain perlu rekonsiliasi terpisah.');
+            if($s['jenis']!=='AKHIR'||$s['semester']!=='GANJIL'||(bool)$s['ppi_terpisah']!==$policy['separate'])throw new DomainException('Hanya RAS Ganjil dengan pemisahan PPI sesuai operasi eksplisit.');
             if($mode==='UPGRADE_RAS'&&$s['status']==='SELESAI')throw new DomainException('Rapor terbit memerlukan penggantian/reset RAS eksplisit, bukan upgrade biasa.');
+            if($policy['separate'])EraporRasReplacementPolicy::assertSeparateDraft($db,$sid);
             EraporContentRevision::assertNoActive($db,$sid);EraporSessionFactory::assertPackage($db,$s);
             if($mode==='RESET_RAS'||$s['status']==='MENUNGGU_TTD')foreach(EraporCompleteness::inspect($db,$s)['documents'] as $progress)if($progress['jenis']!=='RAS' && $progress['required']>0 && $progress['filled']!==$progress['required'])throw new DomainException('Reset RAS saja memerlukan dokumen wajib lain lengkap; jangan mengunci PAI/PPI yang masih kosong.');
             $m=self::one($db,"SELECT k.level_kelas FROM murid m JOIN kelas k ON k.id=m.kelas_id JOIN kelas_guru_murid a ON a.murid_id=m.id AND a.kelas_id=m.kelas_id JOIN users u ON u.karyawan_id=a.guru_id JOIN karyawan g ON g.id=a.guru_id JOIN jabatan j ON j.id=g.jabatan_id WHERE m.id=? AND m.kelas_id=? AND u.id=? AND u.is_active=1 AND g.is_active=1 AND j.is_active=1 AND j.nama IN ('Guru Kelas','Guru Shadow') FOR UPDATE",[$s['murid_id'],$s['kelas_id'],$s['guru_user_id']]);
-            if(!$m||$m['level_kelas']!=='Ranting')throw new DomainException('PIC/kelas berubah atau bukan Ranting.');
+            if(!$m)throw new DomainException('PIC/kelas berubah.');
+            EraporRasReplacementPolicy::assertContext($policy,$s,$m['level_kelas']);
             if(!hash_equals(self::fingerprint($db,$sid),$expected))throw new DomainException('Data berubah sejak preview; periksa ulang.');
-            $docs=self::rows($db,'SELECT sd.*,d.rubrik_id,r.kode,r.jenis_dokumen FROM erapor_sesi_dokumen sd JOIN erapor_dokumen d ON d.id=sd.dokumen_id JOIN erapor_rubrik r ON r.id=d.rubrik_id WHERE sd.sesi_id=? ORDER BY sd.urutan',[$sid]);$ras=array_values(array_filter($docs,fn($d)=>$d['jenis_dokumen']==='RAS'));if(count($ras)!==1||$ras[0]['kode']!=='RAS_MONTESSORI_V1')throw new DomainException('Expected one V1 RAS; refuse implicit repeat reset.');$ras=$ras[0];
+            $docs=self::rows($db,'SELECT sd.*,d.rubrik_id,r.kode,r.jenis_dokumen FROM erapor_sesi_dokumen sd JOIN erapor_dokumen d ON d.id=sd.dokumen_id JOIN erapor_rubrik r ON r.id=d.rubrik_id WHERE sd.sesi_id=? ORDER BY sd.urutan',[$sid]);$ras=array_values(array_filter($docs,fn($d)=>$d['jenis_dokumen']==='RAS'));if(count($ras)!==1||$ras[0]['kode']!==$policy['source'])throw new DomainException('Rubrik sumber tidak sesuai operasi; reset ulang V2 harus dipilih eksplisit.');$ras=$ras[0];
             if(self::one($db,'SELECT 1 FROM erapor_sesi_dokumen sd JOIN erapor_sesi s ON s.id=sd.sesi_id WHERE sd.dokumen_id=? AND s.semester<>? LIMIT 1',[$ras['dokumen_id'],$s['semester']]))throw new DomainException('RAS tahunan sudah dipakai semester lain; perlu rekonsiliasi dua semester, bukan pemindahan satu sesi.');
-            $target=self::one($db,"SELECT r.id FROM erapor_rubrik r JOIN erapor_seed_history h ON h.rubrik_id=r.id WHERE r.kode='RAS_MONTESSORI_V2' FOR UPDATE",[]);if(!$target)throw new DomainException('Seed V2 belum terpasang.');
+            $target=self::one($db,'SELECT r.id FROM erapor_rubrik r JOIN erapor_seed_history h ON h.rubrik_id=r.id WHERE r.kode=? FOR UPDATE',[$policy['target']]);if(!$target)throw new DomainException('Seed target belum terpasang.');
             $values=[];$sourceRows=[];
             foreach(self::rows($db,'SELECT n.*,i.kode,v.nilai FROM erapor_rts_nilai n JOIN erapor_rubrik_indikator i ON i.id=n.indikator_id JOIN erapor_skala_nilai v ON v.id=n.skala_id WHERE n.sesi_id=? AND n.dokumen_id=?',[$sid,$ras['dokumen_id']]) as $r){$values[$r['kode']]=(int)$r['nilai'];$sourceRows[$r['kode']]=$r;}
             foreach(self::rows($db,'SELECT n.*,i.kode FROM erapor_rts_belum_dikenalkan n JOIN erapor_rubrik_indikator i ON i.id=n.indikator_id WHERE n.sesi_id=? AND n.dokumen_id=?',[$sid,$ras['dokumen_id']]) as $r){if(isset($values[$r['kode']]))throw new DomainException('Conflicting grade storage.');$values[$r['kode']]=0;$sourceRows[$r['kode']]=$r;}
-            $oldSeed=EraporRasSeed::load(ROOT_PATH.'/database/seeds/rubrik_ras_seed.json');$newSeed=EraporRasSeed::load(ROOT_PATH.'/database/seeds/rubrik_ras_v2_seed.json');
+            $oldSeed=EraporRasReplacementPolicy::seed($policy['source']);$newSeed=EraporRasReplacementPolicy::seed($policy['target']);
             EraporRtsSeed::assertUnchanged($db,$oldSeed);EraporRtsSeed::assertUnchanged($db,$newSeed);
-            $plan=EraporRasV2Plan::build($oldSeed,$newSeed,$values,'Ranting');
+            $plan=EraporRasReplacementPolicy::plan($operation,$values);
             $doc=self::one($db,"SELECT id FROM erapor_dokumen WHERE murid_id=? AND tahun_ajaran_id=? AND rubrik_id=? AND semester='TAHUNAN' FOR UPDATE",[$s['murid_id'],$s['tahun_ajaran_id'],$target['id']]);
             if(!$doc){$db->prepare("INSERT INTO erapor_dokumen(murid_id,tahun_ajaran_id,rubrik_id,semester) VALUES(?,?,?,'TAHUNAN')")->execute([$s['murid_id'],$s['tahun_ajaran_id'],$target['id']]);$doc=['id'=>(int)$db->lastInsertId()];}
             $newDocs=[];foreach($docs as $d)$newDocs[]=['id'=>(int)($d['jenis_dokumen']==='RAS'?$doc['id']:$d['dokumen_id']),'rubrik_id'=>(int)($d['jenis_dokumen']==='RAS'?$target['id']:$d['rubrik_id']),'semester'=>$d['dokumen_semester'],'urutan'=>(int)$d['urutan'],'wajib'=>(int)$d['wajib']];
@@ -106,16 +109,18 @@ final class EraporSessionVersion
                 }
                 $db->prepare('INSERT INTO erapor_ras_narasi(sesi_id,dokumen_id,isi,diisi_oleh,diisi_pada) SELECT ?,?,isi,diisi_oleh,diisi_pada FROM erapor_ras_narasi WHERE sesi_id=? AND dokumen_id=?')->execute([$new,$doc['id'],$sid,$ras['dokumen_id']]);
             }
+            if($policy['separate'])EraporRasReplacementPolicy::copySeparateDraft($db,$sid,$new,$actor);
             $db->prepare("UPDATE erapor_rubrik SET status='terkunci' WHERE id=?")->execute([$target['id']]);
             $db->prepare('INSERT INTO erapor_sesi_pengganti(sesi_id,sesi_sebelumnya_id,aktor_id,mode,alasan,rencana_json) VALUES(?,?,?,?,?,?)')->execute([$new,$sid,$actor,$mode,$reason,json_encode($plan,JSON_THROW_ON_ERROR)]);
             $db->prepare("INSERT INTO erapor_sesi_log(sesi_id,aktor_id,aksi,status_lama,status_baru) VALUES(?,?,'VERSI_RAS_DIBUAT',NULL,'BELUM_DIISI')")->execute([$new,$actor]);
-            $db->commit();return ['id'=>$new,'previous'=>$sid,'mode'=>$mode];
+            $db->commit();return ['id'=>$new,'previous'=>$sid,'mode'=>$operation];
         }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}finally{$q=$db->prepare('SELECT RELEASE_LOCK(?)');$q->execute([$lock]);}
     }
     public const COPY_TABLES=['erapor_agama_nilai','erapor_agama_catatan','erapor_agama_belum_dikenalkan','erapor_bing_nilai','erapor_bing_isian','erapor_ummi_bacaan','erapor_ummi_catatan','erapor_ummi_periode','erapor_ummi_tes','erapor_ppi_isian'];
     public static function fingerprint(PDO $db,int $sid): string
     {
-        $all=['database'=>(string)$db->query('SELECT DATABASE()')->fetchColumn(),'identity'=>self::rows($db,'SELECT m.id,m.nama_lengkap,m.kelas_id,m.status_kondisi,u.id AS pic_id,u.is_active,u.role_id,a.guru_id,a.kelas_id AS assignment_class FROM erapor_sesi s JOIN murid m ON m.id=s.murid_id JOIN users u ON u.id=s.guru_user_id LEFT JOIN kelas_guru_murid a ON a.murid_id=m.id AND a.guru_id=u.karyawan_id AND a.kelas_id=m.kelas_id WHERE s.id=?',[$sid]),'period'=>self::rows($db,'SELECT p.* FROM periode_penilaian p JOIN erapor_sesi s ON s.periode_id=p.id WHERE s.id=?',[$sid])];foreach(array_merge(['erapor_sesi','erapor_sesi_dokumen','erapor_rts_nilai','erapor_rts_belum_dikenalkan','erapor_ras_narasi','erapor_sesi_penyetuju','erapor_persetujuan_snapshot','erapor_publikasi_pdf','erapor_sesi_log'],self::COPY_TABLES) as $t){$key=$t==='erapor_sesi'?'id':'sesi_id';$rows=self::rows($db,'SELECT * FROM '.$t.' WHERE '.$key.'=?',[$sid]);usort($rows,fn($a,$b)=>strcmp(serialize($a),serialize($b)));$all[$t]=$rows;}return hash('sha256',serialize($all));
+        $ppiTables=EraporPpiWorkflow::available($db)?['erapor_ppi_pengajuan','erapor_ppi_persetujuan','erapor_ppi_log','erapor_ppi_pdf']:[];
+        $all=['database'=>(string)$db->query('SELECT DATABASE()')->fetchColumn(),'identity'=>self::rows($db,'SELECT m.id,m.nama_lengkap,m.kelas_id,m.status_kondisi,u.id AS pic_id,u.is_active,u.role_id,a.guru_id,a.kelas_id AS assignment_class FROM erapor_sesi s JOIN murid m ON m.id=s.murid_id JOIN users u ON u.id=s.guru_user_id LEFT JOIN kelas_guru_murid a ON a.murid_id=m.id AND a.guru_id=u.karyawan_id AND a.kelas_id=m.kelas_id WHERE s.id=?',[$sid]),'period'=>self::rows($db,'SELECT p.* FROM periode_penilaian p JOIN erapor_sesi s ON s.periode_id=p.id WHERE s.id=?',[$sid])];foreach(array_merge(['erapor_sesi','erapor_sesi_dokumen','erapor_rts_nilai','erapor_rts_belum_dikenalkan','erapor_ras_narasi','erapor_sesi_penyetuju','erapor_persetujuan_snapshot','erapor_publikasi_pdf','erapor_sesi_log'],self::COPY_TABLES,$ppiTables) as $t){$key=$t==='erapor_sesi'?'id':'sesi_id';$rows=self::rows($db,'SELECT * FROM '.$t.' WHERE '.$key.'=?',[$sid]);usort($rows,fn($a,$b)=>strcmp(serialize($a),serialize($b)));$all[$t]=$rows;}return hash('sha256',serialize($all));
     }
     private static function one(PDO $db,string $sql,array $args): ?array {return self::rows($db,$sql,$args)[0]??null;}
     private static function rows(PDO $db,string $sql,array $args): array {$q=$db->prepare($sql);$q->execute($args);return $q->fetchAll(PDO::FETCH_ASSOC);}

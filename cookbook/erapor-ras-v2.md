@@ -3,7 +3,7 @@
 ## Cakupan
 - RAS umum baru: **85 indikator + 1 narasi wajib (86 isian)**. Agama/Moral 8, Motorik 18 (7 kasar/11 halus), Kognitif 17, Bahasa 19, Sosem 17, Seni 6.
 - 24 indikator baru; penjumlahan/pengurangan diperluas redaksinya; dua indikator nama orang tua menjadi satu.
-- Pucuk tetap `RAS_PUCUK_V1` (43 indikator + narasi). Pucuk lama yang masih memakai rubrik umum **ditolak**, bukan dipindahkan otomatis.
+- Pucuk tetap `RAS_PUCUK_V1` (43 indikator + narasi). Upgrade Ranting biasa tetap menolak Pucuk. Perbaikan Pucuk lama hanya melalui operasi eksplisit `RECONCILE_PUCUK`, bukan otomatis; lihat `cookbook/erapor-ras-special-cases.md`.
 - `RAS_MONTESSORI_V1` tidak diedit/dihapus. Sesi baru memakai V2 setelah seed terpasang; sesi V1 lama tetap V1 sampai diperiksa dan dipindahkan secara eksplisit.
 
 ## Dua operasi berbeda
@@ -35,8 +35,8 @@ Migrasi `20261025_erapor_session_versions.sql` mempertahankan semua ID lama:
 - Dashboard, overview, factory dan antrean memilih sesi aktif. Arsip tidak bisa diedit, difinalisasi, dimintakan revisi, disetujui atau diterbitkan ulang. Bagikan ke Orang Tua untuk arsip dinonaktifkan; tautan lama yang belum kedaluwarsa tetap mengacu PDF lama, tidak dialihkan ke nilai baru.
 - URL pengisian lama otomatis menuju sesi aktif. Arsip guru tetap dapat diakses dengan `?arsip=1`; Superadmin memiliki tombol Arsip sebelumnya pada rekap Rapor Murid. Halaman pengisian tidak menampilkan judul besar “Pengisian Rapor” atau pemberitahuan reset/pembaruan versi. Metadata, bukti dan izin edit tetap utuh; pemberitahuan Minta Revisi yang aktif tetap ditampilkan.
 - Izin mengisi RAS pengganti berlaku meskipun tenggat lewat, hanya selama draft/belum dikirim. Tidak membuka periode untuk semua orang.
-- Satu sumber hanya satu pengganti; apply ulang/replay ditolak. Saat ini hanya transisi V1 → V2, bukan reset berulang V2.
-- Tolak sesi Pucuk, semester Genap, PPI terpisah, revisi aktif, PIC/kelas berubah, rubrik drift, atau RAS tahunan V1 yang telah dipakai semester lainnya. Kasus tersebut perlu rekonsiliasi tersendiri, bukan pemaksaan SQL.
+- Satu sumber hanya satu pengganti; apply ulang/replay ditolak. Operasi lama tetap hanya V1 → V2. Reset V2 hanya lewat `RESET_RAS_V2` yang dipilih eksplisit, tetap RAS+narasi saja.
+- Upgrade biasa menolak Pucuk dan PPI terpisah. Operasi khusus `RECONCILE_PUCUK` dan `UPGRADE_RAS_PPI` memiliki validasi tersendiri; PPI yang sudah diajukan/berbukti tetap ditolak. Semua operasi menolak semester Genap, revisi aktif, PIC/kelas berubah, rubrik drift, atau RAS tahunan yang telah dipakai semester lain. Jangan memaksa SQL.
 - Operasi per sesi: advisory lock bersama autosave, row lock, fingerprint, READ COMMITTED, transaksi dan rollback. Preview berlaku 15 menit dan hanya untuk akun yang membuatnya. Tidak ada apply otomatis dari GET.
 
 ## Deployment Hostinger — tanpa SSH
