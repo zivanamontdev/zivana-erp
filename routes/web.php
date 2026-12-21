@@ -123,6 +123,9 @@ $router->post('/sistem/migrasi-erapor', [EraporMigrationController::class, 'run'
 // Kosongkan data operasional + seed uji coba. 404 kecuali DATA_RESET_TOKEN diisi di .env.
 $router->get('/sistem/ras-v2', [EraporRasV2Controller::class, 'index']);
 $router->post('/sistem/ras-v2', [EraporRasV2Controller::class, 'run']);
+// Temporary read-only entry-log audit; independent token, never a reset/apply endpoint.
+$router->get('/sistem/audit-isian-erapor', [EraporEntryAuditController::class, 'index']);
+$router->post('/sistem/audit-isian-erapor', [EraporEntryAuditController::class, 'run']);
 $router->get('/sistem/rapor-opsional', [EraporOptionalScopeController::class, 'index']);
 $router->post('/sistem/rapor-opsional', [EraporOptionalScopeController::class, 'run']);
 $router->get('/sistem/sinkronisasi-ras', [RasDataSyncController::class, 'index']);
