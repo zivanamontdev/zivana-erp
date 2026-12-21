@@ -9,7 +9,9 @@ final class EraporRasReplacementPolicy
         'RECONCILE_PUCUK'=>['label'=>'Perbaiki RAS Ranting V1 di kelas Pucuk — bawa indikator yang sama','mode'=>'UPGRADE_RAS','source'=>'RAS_MONTESSORI_V1','target'=>'RAS_PUCUK_V1','level'=>'Pucuk','separate'=>false],
         'RESET_RAS_V2'=>['label'=>'Reset ulang RAS V2 — hanya RAS dan narasi, versi lama diarsipkan','mode'=>'RESET_RAS','source'=>'RAS_MONTESSORI_V2','target'=>'RAS_MONTESSORI_V2','level'=>'Ranting','separate'=>false],
         'RECONCILE_REGULAR'=>['label'=>'Sesuaikan RAS V2 ABK ke Regular — bawa semua nilai, PPI kosong hanya di arsip','mode'=>'UPGRADE_RAS','source'=>'RAS_MONTESSORI_V2','target'=>'RAS_MONTESSORI_V2','level'=>'Ranting','separate'=>true,'regular'=>true],
+        'RESET_AUXILIARY_V2'=>['label'=>'Reset Agama, Ummi, BING dan PPI — RAS/narasi tetap','mode'=>'UPGRADE_RAS','source'=>'RAS_MONTESSORI_V2','target'=>'RAS_MONTESSORI_V2','level'=>'Ranting','separate'=>false,'reset_auxiliary'=>true],
     ];
+    public const AUXILIARY_DOCUMENTS=['AGAMA','UMMI','BING','PPI'];
     private const SEEDS=['RAS_MONTESSORI_V1'=>'rubrik_ras_seed.json','RAS_MONTESSORI_V2'=>'rubrik_ras_v2_seed.json','RAS_PUCUK_V1'=>'rubrik_ras_pucuk_seed.json'];
     public static function operation(string $operation): array
     {
@@ -24,10 +26,20 @@ final class EraporRasReplacementPolicy
     {
         if($s['jenis']!=='AKHIR'||$s['semester']!=='GANJIL'||$level!==$policy['level']||(bool)$s['ppi_terpisah']!==$policy['separate'])throw new DomainException('Jenis/semester/kelas atau pemisahan PPI tidak sesuai operasi yang dipilih.');
         if($policy['mode']==='UPGRADE_RAS'&&$s['status']==='SELESAI')throw new DomainException('Rapor terbit tidak dapat di-upgrade biasa; perlukan penanganan terpisah.');
+        if(!empty($policy['reset_auxiliary'])&&!in_array($s['status'],['BELUM_DIISI','TELAH_DIISI'],true))throw new DomainException('Reset dokumen pendukung hanya untuk draft yang belum masuk persetujuan.');
         $current=$masterCondition===null?null:EraporPackagePlan::normalizeCondition($masterCondition);
         if(!empty($policy['regular'])){
             if(($s['kondisi']??null)!=='ABK'||$current!=='Regular')throw new DomainException('Rekonsiliasi ini hanya sesi ABK dengan profil murid yang sudah Regular.');
         }elseif($masterCondition!==null&&$current!==$s['kondisi'])throw new DomainException('Kondisi profil berbeda dari paket sesi. Lakukan rekonsiliasi kondisi, bukan menyalin paket lama.');
+    }
+    /** Support-document reset must not bypass submitted main/PPI evidence, even with inconsistent draft flags. */
+    public static function assertAuxiliaryDraftEvidence(PDO $db,int $sid): void
+    {
+        $q=$db->prepare("SELECT 1 FROM erapor_sesi_pengganti WHERE sesi_id=? AND mode='RESET_RAS' AND JSON_UNQUOTE(JSON_EXTRACT(rencana_json,'$.operation'))='RESET_RAS_V2'");$q->execute([$sid]);if(!$q->fetchColumn())throw new DomainException('Reset pendukung ini hanya lanjutan sesi Reset RAS V2, bukan reset umum atau pengulangan otomatis.');
+        if(!EraporPpiWorkflow::available($db))throw new DomainException('Workflow PPI belum tersedia.');
+        foreach(['erapor_sesi_penyetuju','erapor_persetujuan_snapshot','erapor_publikasi_pdf','erapor_ppi_persetujuan','erapor_ppi_pdf']as$table){$q=$db->prepare('SELECT 1 FROM '.$table.' WHERE sesi_id=? LIMIT 1');$q->execute([$sid]);if($q->fetchColumn())throw new DomainException('Sesi memiliki tahap persetujuan/PDF. Reset pendukung memerlukan draft tanpa bukti persetujuan.');}
+        $q=$db->prepare('SELECT * FROM erapor_ppi_pengajuan WHERE sesi_id=?');$q->execute([$sid]);$row=$q->fetch(PDO::FETCH_ASSOC);
+        if($row&&($row['status']!=='BELUM_DIAJUKAN'||$row['diajukan_oleh']!==null||$row['diajukan_pada']!==null||$row['tanggal_pengesahan']!==null))throw new DomainException('PPI telah diajukan atau memiliki metadata pengesahan.');
     }
     /** Only an unsubmitted, unattested separate PPI can be carried. Never reset or manufacture its approvals. */
     public static function assertSeparateDraft(PDO $db,int $sid): void
@@ -63,6 +75,7 @@ final class EraporRasReplacementPolicy
             $plan=['source'=>$p['source'],'target'=>$p['target'],'items'=>$items,'counts'=>$counts,'apply_allowed'=>false];
         }
         $plan['operation']=$operation;$plan['preserve_separate_ppi']=$p['separate']&&empty($p['regular']);
+        if(!empty($p['reset_auxiliary']))$plan['document_reset']=['clear'=>self::AUXILIARY_DOCUMENTS,'preserve'=>['RAS'],'existing_ras_entry_rights_retained'=>true];
         if(!empty($p['regular']))$plan['condition_reconciliation']=['source'=>'ABK','target'=>'Regular','removed_active_documents'=>['PPI'],'ppi_source_preserved_in_archive'=>true];
         return $plan;
     }

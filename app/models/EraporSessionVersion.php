@@ -27,13 +27,14 @@ final class EraporSessionVersion
         if(!self::available($db))return true;
         $r=self::one($db,'SELECT diarsipkan_pada FROM erapor_sesi WHERE id=?',[$sid]);return $r && $r['diarsipkan_pada']===null;
     }
-    /** RAS-only re-entry grant, including closed periods; no other document is opened. */
+    /** Explicit version entry grant. Ordinary operations open RAS only; support reset also opens its cleared documents. */
     public static function entryGrant(PDO $db,array $session,int $did): ?bool
     {
         self::assertCurrent($db,(int)$session['id']);
         if(!self::available($db))return null;
-        $r=self::one($db,'SELECT v.mode,s.status AS previous_status FROM erapor_sesi_pengganti v JOIN erapor_sesi s ON s.id=v.sesi_sebelumnya_id WHERE v.sesi_id=?',[$session['id']]);if(!$r)return null;
+        $r=self::one($db,'SELECT v.mode,JSON_UNQUOTE(JSON_EXTRACT(v.rencana_json,\'$.operation\')) AS operation,s.status AS previous_status FROM erapor_sesi_pengganti v JOIN erapor_sesi s ON s.id=v.sesi_sebelumnya_id WHERE v.sesi_id=?',[$session['id']]);if(!$r)return null;
         $d=self::one($db,'SELECT r.jenis_dokumen FROM erapor_sesi_dokumen sd JOIN erapor_dokumen d ON d.id=sd.dokumen_id JOIN erapor_rubrik r ON r.id=d.rubrik_id WHERE sd.sesi_id=? AND d.id=?',[$session['id'],$did]);
+        if($r['operation']==='RESET_AUXILIARY_V2')return $d && in_array($d['jenis_dokumen'],array_merge(['RAS'],EraporRasReplacementPolicy::AUXILIARY_DOCUMENTS),true) && in_array($session['status'],['BELUM_DIISI','TELAH_DIISI'],true);
         if($r['mode']==='UPGRADE_RAS' && in_array($r['previous_status'],['BELUM_DIISI','TELAH_DIISI'],true) && $d && $d['jenis_dokumen']!=='RAS')return null;
         return $d && $d['jenis_dokumen']==='RAS' && in_array($session['status'],['BELUM_DIISI','TELAH_DIISI'],true);
     }
@@ -77,6 +78,7 @@ final class EraporSessionVersion
             if(!in_array($s['status'],EraporSessionPolicy::STATES,true))throw new DomainException('Status sesi tidak dikenali; perlu audit.');
             if($s['jenis']!=='AKHIR'||$s['semester']!=='GANJIL'||(bool)$s['ppi_terpisah']!==$policy['separate'])throw new DomainException('Hanya RAS Ganjil dengan pemisahan PPI sesuai operasi eksplisit.');
             if($mode==='UPGRADE_RAS'&&$s['status']==='SELESAI')throw new DomainException('Rapor terbit tidak dapat diproses dengan operasi ini; memerlukan penanganan terpisah, bukan reset nilai sebagai jalan pintas.');
+            if(!empty($policy['reset_auxiliary']))EraporRasReplacementPolicy::assertAuxiliaryDraftEvidence($db,$sid);
             if($regular)EraporRasReplacementPolicy::assertRegularPpiEmpty($db,$sid);
             elseif($policy['separate'])EraporRasReplacementPolicy::assertSeparateDraft($db,$sid);
             EraporContentRevision::assertNoActive($db,$sid);EraporSessionFactory::assertPackage($db,$s);
@@ -101,7 +103,7 @@ final class EraporSessionVersion
             $db->prepare('UPDATE erapor_sesi SET diarsipkan_pada=NOW() WHERE id=? AND diarsipkan_pada IS NULL')->execute([$sid]);
             $db->prepare('INSERT INTO erapor_sesi(murid_id,periode_id,tahun_ajaran_id,semester,jenis,kondisi,kelas_id,guru_user_id,paket_sha256,versi,ppi_disertakan,ppi_terpisah) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)')->execute([$s['murid_id'],$s['periode_id'],$s['tahun_ajaran_id'],$s['semester'],$s['jenis'],$regular?'Regular':$s['kondisi'],$s['kelas_id'],$s['guru_user_id'],$hash,(int)$s['versi']+1,$regular?0:$s['ppi_disertakan'],$regular?0:$s['ppi_terpisah']]);$new=(int)$db->lastInsertId();
             foreach($newDocs as $d)$db->prepare('INSERT INTO erapor_sesi_dokumen(sesi_id,dokumen_id,murid_id,tahun_ajaran_id,semester,dokumen_semester,urutan,wajib) VALUES(?,?,?,?,?,?,?,?)')->execute([$new,$d['id'],$s['murid_id'],$s['tahun_ajaran_id'],$s['semester'],$d['semester'],$d['urutan'],$d['wajib']]);
-            foreach(self::COPY_TABLES as $table){if($regular&&$table==='erapor_ppi_isian')continue;$columns=array_column($db->query('SHOW COLUMNS FROM '.$table)->fetchAll(PDO::FETCH_ASSOC),'Field');$select=array_map(fn($c)=>$c==='sesi_id'?'?':'`'.$c.'`',$columns);$db->prepare('INSERT INTO '.$table.' (`'.implode('`,`',$columns).'`) SELECT '.implode(',',$select).' FROM '.$table.' WHERE sesi_id=?')->execute([$new,$sid]);}
+            foreach(self::COPY_TABLES as $table){if(!empty($policy['reset_auxiliary'])||($regular&&$table==='erapor_ppi_isian'))continue;$columns=array_column($db->query('SHOW COLUMNS FROM '.$table)->fetchAll(PDO::FETCH_ASSOC),'Field');$select=array_map(fn($c)=>$c==='sesi_id'?'?':'`'.$c.'`',$columns);$db->prepare('INSERT INTO '.$table.' (`'.implode('`,`',$columns).'`) SELECT '.implode(',',$select).' FROM '.$table.' WHERE sesi_id=?')->execute([$new,$sid]);}
             if($mode==='UPGRADE_RAS'){
                 $targets=[];foreach(self::rows($db,'SELECT i.id,i.kode FROM erapor_rubrik_indikator i JOIN erapor_rubrik_sub_area s ON s.id=i.sub_area_id JOIN erapor_rubrik_area a ON a.id=s.area_id WHERE a.rubrik_id=?',[$target['id']]) as $r)$targets[$r['kode']]=$r['id'];$scales=[];foreach(self::rows($db,'SELECT id,nilai FROM erapor_skala_nilai WHERE rubrik_id=?',[$target['id']]) as $r)$scales[(int)$r['nilai']]=$r['id'];
                 foreach($plan['items'] as $item)if($item['state']==='copied'){
@@ -113,7 +115,7 @@ final class EraporSessionVersion
             if($policy['separate']&&!$regular)EraporRasReplacementPolicy::copySeparateDraft($db,$sid,$new,$actor);
             $db->prepare("UPDATE erapor_rubrik SET status='terkunci' WHERE id=?")->execute([$target['id']]);
             $db->prepare('INSERT INTO erapor_sesi_pengganti(sesi_id,sesi_sebelumnya_id,aktor_id,mode,alasan,rencana_json) VALUES(?,?,?,?,?,?)')->execute([$new,$sid,$actor,$mode,$reason,json_encode($plan,JSON_THROW_ON_ERROR)]);
-            $db->prepare("INSERT INTO erapor_sesi_log(sesi_id,aktor_id,aksi,status_lama,status_baru) VALUES(?,?,'VERSI_RAS_DIBUAT',NULL,'BELUM_DIISI')")->execute([$new,$actor]);
+            $db->prepare("INSERT INTO erapor_sesi_log(sesi_id,aktor_id,aksi,status_lama,status_baru) VALUES(?,?,?,NULL,'BELUM_DIISI')")->execute([$new,$actor,!empty($policy['reset_auxiliary'])?'VERSI_RESET_PENDUKUNG_DIBUAT':'VERSI_RAS_DIBUAT']);
             $db->commit();return ['id'=>$new,'previous'=>$sid,'mode'=>$operation];
         }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}finally{$q=$db->prepare('SELECT RELEASE_LOCK(?)');$q->execute([$lock]);}
     }

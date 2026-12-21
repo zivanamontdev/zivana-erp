@@ -12,6 +12,7 @@ UI maintenance tetap `/sistem/ras-v2`: Superadmin aktif, `ERAPOR_API_ENABLED=fal
 | `RECONCILE_PUCUK` | RAS V1 umum yang terikat ke kelas Pucuk | RAS Pucuk V1, 43 indikator + narasi | Hanya indikator dengan kalimat tujuan tepat sama yang dipetakan. Ada 5 kecocokan dari kedua seed resmi; indikator terkait tetapi lebih luas/sempit tidak disimpulkan sama. Narasi dibawa. PAI/PPI/Ummi/BING tidak direset. |
 | `RESET_RAS_V2` | RAS V2, Ranting | Versi RAS V2 baru, 0/86 | Mengosongkan RAS dan narasi pada versi baru saja, bukan PAI/PPI/Ummi/BING. Dokumen wajib selain RAS harus sudah lengkap. Cakupan reset testing harus dikonfirmasi pemilik data terlebih dahulu. |
 | `RECONCILE_REGULAR` | RAS V2 ABK, Ranting; profil sudah Regular; PPI kosong/terpisah/belum diajukan | RAS V2 Regular tanpa PPI | Semua nilai dan narasi dibawa, bukan reset. PPI dan bukti lama hanya pada arsip; pengganti perlu review baru. Lihat `cookbook/erapor-condition-reconciliation.md`. |
+| `RESET_AUXILIARY_V2` | Draft Ranting/Ganjil hasil `RESET_RAS_V2`, belum masuk persetujuan | RAS identik, Agama/Ummi/BING/PPI kosong | Bukan Reset RAS; tidak menambahkan PPI ke Regular. Menolak bukti persetujuan/PDF/pengajuan. Lihat `cookbook/erapor-auxiliary-reset.md`. |
 
 Operasi lama `UPGRADE_RAS` dan `RESET_RAS` tidak diperluas diam-diam: tetap menolak Pucuk, PPI terpisah, dan sumber V2. Arah target, level kelas, rubrik sumber, semester Ganjil, kepemilikan/PIC, kondisi periode dan hash rubrik diperiksa ulang dalam transaksi.
 
